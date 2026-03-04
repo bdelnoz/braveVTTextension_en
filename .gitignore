@@ -2,3 +2,8 @@
 /infos
 log.create_repo.v5.0.log
 
+
+# Section added automatically by install-native-host.sh
+/logs
+/outputs
+/results

@@ -6,39 +6,50 @@
 # Email             : bruno.delnoz@protonmail.com
 # Full path         : [TO BE DEFINED BY USER]
 # Target usage      : Installation and configuration of Whisper Local STT extension
-# Version           : 3.0.0
-# Date              : 2025-11-01
+# Version           : 3.1.0
+# Date              : 2025-12-18
 #
 # CHANGELOG:
 # ----------
+# v3.1.0 - 2025-12-18
+#   [+] Added logging system to ./logs/ directory
+#   [+] Added automatic .gitignore management
+#   [+] Added execution progress indicators
+#   [+] Added post-execution summary
+#   [+] Added --exec argument for main execution
+#   [+] Added --install argument for prerequisites installation
+#   [+] Enhanced help with more examples
+#   [+] Full compliance with scripting rules v116
+#   [*] Improved error handling and validation
+#
 # v3.0.0 - 2025-11-01
-#   - Added Native Messaging Host installation support
-#   - Auto-detection of Brave/Chrome/Chromium
-#   - Native Host installation with --install-native
-#   - Verification of Native Host installation
-#   - Skip if already installed
-#   - Full v3.0.0 floating widget support
+#   [+] Added Native Messaging Host installation support
+#   [+] Auto-detection of Brave/Chrome/Chromium
+#   [+] Native Host installation with --install-native
+#   [+] Verification of Native Host installation
+#   [+] Skip if already installed
+#   [+] Full v3.0.0 floating widget support
 # 
 # v1.2.0 - 2025-10-31
-#   - Full English translation of script
-#   - Updated all help messages and output
-#   - Maintained all functionality
+#   [*] Full English translation of script
+#   [*] Updated all help messages and output
+#   [*] Maintained all functionality
 # 
 # v1.1.0 - 2025-10-31
-#   - Added --whisper-path option to specify whisper.cpp path
-#   - Default path kept if not specified
+#   [+] Added --whisper-path option to specify whisper.cpp path
+#   [+] Default path kept if not specified
 # 
 # v1.0.0 - 2025-10-31
-#   - Script creation
-#   - Support --delay to configure auto-stop delay
-#   - Support --silence to configure silence threshold
-#   - Support --auto-enter to enable/disable automatic ENTER
-#   - Support --language to define default language
-#   - Automatic generation of popup.js and content.js files
-#   - Parameter validation
-#   - Complete --help mode with examples
-#   - --simulate mode for dry-run
-#   - Preferences saving
+#   [+] Script creation
+#   [+] Support --delay to configure auto-stop delay
+#   [+] Support --silence to configure silence threshold
+#   [+] Support --auto-enter to enable/disable automatic ENTER
+#   [+] Support --language to define default language
+#   [+] Automatic generation of popup.js and content.js files
+#   [+] Parameter validation
+#   [+] Complete --help mode with examples
+#   [+] --simulate mode for dry-run
+#   [+] Preferences saving
 ################################################################################
 
 ################################################################################
@@ -47,10 +58,24 @@
 
 # Working directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_NAME="$(basename "$0")"
+
+# Logs and outputs directories
+LOGS_DIR="$SCRIPT_DIR/logs"
+RESULTS_DIR="$SCRIPT_DIR/results"
+
+# Log file with timestamp
+TIMESTAMP=$(date '+%Y%m%d_%H%M%S')
+LOG_FILE="$LOGS_DIR/log.${SCRIPT_NAME}.${TIMESTAMP}.v3.1.0.log"
 
 # Configuration variables
 INSTALL_NATIVE=false
+EXEC_MODE=false
+INSTALL_PREREQ=false
 SIMULATE=false
+
+# Action tracking
+declare -a ACTIONS_PERFORMED=()
 
 ################################################################################
 # COLORS FOR DISPLAY
@@ -64,27 +89,166 @@ CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
 ################################################################################
+# LOGGING FUNCTIONS
+################################################################################
+
+log_message() {
+    local level="$1"
+    shift
+    local message="$@"
+    local timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+    echo "[$timestamp] [$level] $message" >> "$LOG_FILE"
+}
+
+log_info() {
+    log_message "INFO" "$@"
+    echo -e "${BLUE}[INFO]${NC} $@"
+}
+
+log_success() {
+    log_message "SUCCESS" "$@"
+    echo -e "${GREEN}[OK]${NC} $@"
+}
+
+log_warning() {
+    log_message "WARNING" "$@"
+    echo -e "${YELLOW}[WARNING]${NC} $@"
+}
+
+log_error() {
+    log_message "ERROR" "$@"
+    echo -e "${RED}[ERROR]${NC} $@"
+}
+
+log_step() {
+    local step="$1"
+    local total="$2"
+    local description="$3"
+    log_message "STEP" "($step/$total) $description"
+    echo -e "${CYAN}[STEP $step/$total]${NC} $description"
+}
+
+track_action() {
+    ACTIONS_PERFORMED+=("$1")
+    log_message "ACTION" "$1"
+}
+
+################################################################################
+# INITIALIZATION
+################################################################################
+
+init_script() {
+    # Create logs directory if not exists
+    if [ ! -d "$LOGS_DIR" ]; then
+        mkdir -p "$LOGS_DIR"
+        echo "Created logs directory: $LOGS_DIR"
+    fi
+    
+    # Create results directory if not exists
+    if [ ! -d "$RESULTS_DIR" ]; then
+        mkdir -p "$RESULTS_DIR"
+        echo "Created results directory: $RESULTS_DIR"
+    fi
+    
+    # Start logging
+    log_message "START" "=== Script execution started ==="
+    log_message "INFO" "Script: $SCRIPT_NAME v3.1.0"
+    log_message "INFO" "Working directory: $SCRIPT_DIR"
+    log_message "INFO" "Arguments: $@"
+    
+    # Manage .gitignore
+    manage_gitignore
+}
+
+################################################################################
+# GITIGNORE MANAGEMENT (Rule 14.24)
+################################################################################
+
+manage_gitignore() {
+    local gitignore_file="$SCRIPT_DIR/.gitignore"
+    local modified=false
+    
+    # Create .gitignore if not exists
+    if [ ! -f "$gitignore_file" ]; then
+        touch "$gitignore_file"
+        log_info "Created .gitignore file"
+        modified=true
+    fi
+    
+    # Check and add required entries
+    local entries_to_add=(
+        "/logs"
+        "/outputs"
+        "/results"
+        "/infos"
+    )
+    
+    for entry in "${entries_to_add[@]}"; do
+        if ! grep -qxF "$entry" "$gitignore_file"; then
+            if [ "$modified" = false ]; then
+                echo "" >> "$gitignore_file"
+                echo "# Section added automatically by $SCRIPT_NAME" >> "$gitignore_file"
+                modified=true
+            fi
+            echo "$entry" >> "$gitignore_file"
+            log_info "Added '$entry' to .gitignore"
+        fi
+    done
+    
+    if [ "$modified" = false ]; then
+        log_info "No modification needed in .gitignore (verified by $SCRIPT_NAME)"
+    fi
+}
+
+################################################################################
 # FUNCTION: Display help
 ################################################################################
 
 show_help() {
     cat << EOF
-${CYAN}╔══════════════════════════════════════════════════════════════════════════╗
-║           Whisper Local STT - Installation Script v3.0.0                 ║
-║                      Bruno DELNOZ - 2025-11-01                           ║
-╚══════════════════════════════════════════════════════════════════════════╝${NC}
+${CYAN}================================================================================
+           Whisper Local STT - Installation Script v3.1.0                 
+                      Bruno DELNOZ - 2025-12-18                           
+================================================================================${NC}
 
 ${GREEN}DESCRIPTION:${NC}
-    Installation script for Whisper Local STT extension v3.0.0
+    Installation script for Whisper Local STT extension v3.1.0
     Floating widget with model selection and Native Messaging Host
+    
+    This script manages:
+    - Prerequisites checking
+    - Native Messaging Host installation
+    - Extension files validation
+    - Automatic logging to ./logs/
+    - .gitignore management
 
 ${GREEN}USAGE:${NC}
     $0 [OPTIONS]
 
-${GREEN}OPTIONS:${NC}
+${GREEN}REQUIRED ARGUMENTS:${NC}
     ${YELLOW}--help, -h${NC}
-        Display this help
+        Display this help message
 
+    ${YELLOW}--exec, -exe${NC}
+        Execute main installation tasks
+        (Currently delegates to --install-native)
+
+    ${YELLOW}--prerequis, -pr${NC}
+        Check all prerequisites before installation
+        Verifies: files, permissions, dependencies
+
+    ${YELLOW}--install, -i${NC}
+        Install missing prerequisites
+        (Currently same as --prerequis - checks only)
+
+    ${YELLOW}--simulate, -s${NC}
+        Simulation mode (dry-run)
+        Shows what would be done without making changes
+
+    ${YELLOW}--changelog, -ch${NC}
+        Display complete version history
+
+${GREEN}OPTIONAL ARGUMENTS:${NC}
     ${YELLOW}--install-native${NC}
         Install Native Messaging Host (required for model switching)
         This will:
@@ -93,42 +257,65 @@ ${GREEN}OPTIONS:${NC}
           - Install com.whisper.control native host
           - Make whisper-control.sh executable
 
-    ${YELLOW}--prerequis, -pr${NC}
-        Check prerequisites before installation
-
-    ${YELLOW}--simulate, -s${NC}
-        Simulation mode (dry-run), doesn't modify any files
-
-    ${YELLOW}--changelog, -ch${NC}
-        Display version history
-
 ${GREEN}EXAMPLES:${NC}
+    ${CYAN}# Display help${NC}
+    $0 --help
+
     ${CYAN}# Check prerequisites${NC}
     $0 --prerequis
 
     ${CYAN}# Install Native Messaging Host (interactive)${NC}
     $0 --install-native
 
-    ${CYAN}# Simulation mode${NC}
+    ${CYAN}# Simulate Native Host installation${NC}
     $0 --simulate --install-native
 
-${GREEN}EXTENSION STRUCTURE v3.0.0:${NC}
-    - manifest.json       : Extension manifest (v3.0.0)
-    - content-widget.js   : Floating widget (replaces popup.js)
-    - widget-style.css    : Widget styles
-    - background.js       : Service worker for Native Messaging
-    - whisper-control.sh  : Native Host for model switching
-    - start-whisper.sh    : Whisper server launcher
-    - icon48.png / icon96.png
+    ${CYAN}# Execute main installation${NC}
+    $0 --exec
+
+    ${CYAN}# Check prerequisites then install if OK${NC}
+    $0 --prerequis && $0 --install-native
+
+${GREEN}EXTENSION STRUCTURE v3.1.0:${NC}
+    Core files:
+      - manifest.json         Extension manifest (v3.0.0)
+      - content-widget.js     Floating widget (v3.0.5)
+      - widget-style.css      Widget styles (v3.0.5)
+      - background.js         Service worker for Native Messaging
+      
+    Native Messaging:
+      - whisper-control.sh    Native Host for model switching
+      - install-native-host.sh Native Host installer
+      
+    Server:
+      - start-whisper.sh      Whisper server launcher
+      
+    Assets:
+      - icon48.png / icon96.png
+
+    Generated:
+      - logs/                 Script execution logs
+      - results/              Script outputs
+      - .gitignore            Git exclusions
+
+${GREEN}LOGS:${NC}
+    All script executions are logged to:
+    $LOGS_DIR/log.${SCRIPT_NAME}.<timestamp>.v3.1.0.log
 
 ${GREEN}NOTES:${NC}
-    - v3.0.0 uses floating widget instead of popup
+    - v3.1.0 adds comprehensive logging and .gitignore management
+    - v3.0.5 fixed UTF-8 encoding issues in JS/CSS files
+    - v3.0.0 introduced floating widget instead of popup
     - Native Host allows model switching from widget
     - Extension loads automatically on all pages
     - After installation, reload extension in brave://extensions/
+    - NO systemd configuration (managed manually)
 
 ${GREEN}AUTHOR:${NC}
-    Bruno DELNOZ - bruno.delnoz@protonmail.com
+    Bruno DELNOZ
+    Email: bruno.delnoz@protonmail.com
+    Version: 3.1.0
+    Date: 2025-12-18
 
 EOF
 }
@@ -139,9 +326,20 @@ EOF
 
 show_changelog() {
     cat << EOF
-${CYAN}╔══════════════════════════════════════════════════════════════════════════╗
-║                            CHANGELOG v3.0.0                              ║
-╚══════════════════════════════════════════════════════════════════════════╝${NC}
+${CYAN}================================================================================
+                            CHANGELOG v3.1.0                              
+================================================================================${NC}
+
+${GREEN}Version 3.1.0 - 2025-12-18${NC}
+    ${YELLOW}[+]${NC} Added logging system to ./logs/ directory
+    ${YELLOW}[+]${NC} Added automatic .gitignore management
+    ${YELLOW}[+]${NC} Added execution progress indicators
+    ${YELLOW}[+]${NC} Added post-execution summary
+    ${YELLOW}[+]${NC} Added --exec argument for main execution
+    ${YELLOW}[+]${NC} Added --install argument for prerequisites installation
+    ${YELLOW}[+]${NC} Enhanced help with more examples
+    ${YELLOW}[+]${NC} Full compliance with scripting rules v116
+    ${YELLOW}[*]${NC} Improved error handling and validation
 
 ${GREEN}Version 3.0.0 - 2025-11-01${NC}
     ${YELLOW}[+]${NC} Added Native Messaging Host installation
@@ -172,60 +370,78 @@ EOF
 ################################################################################
 
 check_prerequisites() {
-    echo -e "${BLUE}[INFO]${NC} Checking prerequisites..."
+    log_step 1 5 "Checking prerequisites..."
     
     local all_ok=true
+    local issues=0
     
     # Check that required files exist
-    if [ ! -f "$SCRIPT_DIR/manifest.json" ]; then
-        echo -e "${RED}[ERROR]${NC} manifest.json file missing"
-        all_ok=false
-    else
-        echo -e "${GREEN}[OK]${NC} manifest.json found"
-    fi
+    log_step 2 5 "Verifying required files..."
     
-    if [ ! -f "$SCRIPT_DIR/content-widget.js" ]; then
-        echo -e "${RED}[ERROR]${NC} content-widget.js file missing"
-        all_ok=false
-    else
-        echo -e "${GREEN}[OK]${NC} content-widget.js found"
-    fi
+    local required_files=(
+        "manifest.json"
+        "content-widget.js"
+        "widget-style.css"
+        "background.js"
+    )
     
-    if [ ! -f "$SCRIPT_DIR/widget-style.css" ]; then
-        echo -e "${RED}[ERROR]${NC} widget-style.css file missing"
-        all_ok=false
-    else
-        echo -e "${GREEN}[OK]${NC} widget-style.css found"
-    fi
+    for file in "${required_files[@]}"; do
+        if [ ! -f "$SCRIPT_DIR/$file" ]; then
+            log_error "$file file missing"
+            ((issues++))
+            all_ok=false
+        else
+            log_success "$file found"
+            track_action "Verified file: $file"
+        fi
+    done
     
-    if [ ! -f "$SCRIPT_DIR/background.js" ]; then
-        echo -e "${RED}[ERROR]${NC} background.js file missing"
-        all_ok=false
-    else
-        echo -e "${GREEN}[OK]${NC} background.js found"
-    fi
+    # Check whisper-control.sh (warning only)
+    log_step 3 5 "Checking optional files..."
     
     if [ ! -f "$SCRIPT_DIR/whisper-control.sh" ]; then
-        echo -e "${YELLOW}[WARNING]${NC} whisper-control.sh not found (Native Host won't work)"
+        log_warning "whisper-control.sh not found (Native Host won't work)"
     else
-        echo -e "${GREEN}[OK]${NC} whisper-control.sh found"
+        log_success "whisper-control.sh found"
+        track_action "Verified file: whisper-control.sh"
     fi
     
     # Check write permissions
+    log_step 4 5 "Checking permissions..."
+    
     if [ ! -w "$SCRIPT_DIR" ]; then
-        echo -e "${RED}[ERROR]${NC} No write permission in $SCRIPT_DIR"
+        log_error "No write permission in $SCRIPT_DIR"
+        ((issues++))
         all_ok=false
     else
-        echo -e "${GREEN}[OK]${NC} Write permissions OK"
+        log_success "Write permissions OK"
+        track_action "Verified write permissions"
     fi
     
+    # Summary
+    log_step 5 5 "Prerequisites check complete"
+    
     if [ "$all_ok" = true ]; then
-        echo -e "${GREEN}[OK]${NC} All prerequisites satisfied"
+        log_success "All prerequisites satisfied"
+        track_action "Prerequisites check: PASSED"
         return 0
     else
-        echo -e "${RED}[ERROR]${NC} Some prerequisites not satisfied"
+        log_error "$issues issue(s) found"
+        track_action "Prerequisites check: FAILED ($issues issues)"
         return 1
     fi
+}
+
+################################################################################
+# FUNCTION: Install prerequisites
+################################################################################
+
+install_prerequisites() {
+    log_info "Installing prerequisites..."
+    log_warning "No automatic installation available"
+    log_info "Please ensure all required files are present"
+    track_action "Install prerequisites: SKIPPED (manual verification required)"
+    return 0
 }
 
 ################################################################################
@@ -233,41 +449,96 @@ check_prerequisites() {
 ################################################################################
 
 install_native_host() {
-    echo -e "${CYAN}╔══════════════════════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║          Installing Native Messaging Host                                ║${NC}"
-    echo -e "${CYAN}╚══════════════════════════════════════════════════════════════════════════╝${NC}"
-    echo ""
+    log_step 1 3 "Installing Native Messaging Host"
     
     if [ "$SIMULATE" = true ]; then
-        echo -e "${YELLOW}[SIMULATE]${NC} Would run install-native-host.sh"
+        log_warning "[SIMULATE] Would run install-native-host.sh"
+        track_action "SIMULATE: Would install Native Host"
         return 0
     fi
     
     # Check if install-native-host.sh exists
+    log_step 2 3 "Verifying installer script..."
+    
     if [ ! -f "$SCRIPT_DIR/install-native-host.sh" ]; then
-        echo -e "${RED}[ERROR]${NC} install-native-host.sh not found!"
-        echo -e "${YELLOW}[INFO]${NC} This file is required for Native Host installation"
+        log_error "install-native-host.sh not found!"
+        log_info "This file is required for Native Host installation"
+        track_action "Native Host installation: FAILED (installer missing)"
         return 1
     fi
     
     # Make it executable
     chmod +x "$SCRIPT_DIR/install-native-host.sh"
+    log_success "Installer script prepared"
+    track_action "Made install-native-host.sh executable"
     
     # Run it
-    "$SCRIPT_DIR/install-native-host.sh"
+    log_step 3 3 "Executing Native Host installer..."
     
-    return $?
+    "$SCRIPT_DIR/install-native-host.sh"
+    local result=$?
+    
+    if [ $result -eq 0 ]; then
+        log_success "Native Host installed successfully"
+        track_action "Native Host installation: SUCCESS"
+    else
+        log_error "Native Host installation failed (exit code: $result)"
+        track_action "Native Host installation: FAILED (exit code: $result)"
+    fi
+    
+    return $result
 }
+
+################################################################################
+# POST-EXECUTION SUMMARY (Rule 14.10.1)
+################################################################################
+
+show_summary() {
+    echo ""
+    log_info "=== EXECUTION SUMMARY ==="
+    echo ""
+    
+    if [ ${#ACTIONS_PERFORMED[@]} -eq 0 ]; then
+        log_info "No actions performed"
+    else
+        log_success "Actions performed:"
+        local i=1
+        for action in "${ACTIONS_PERFORMED[@]}"; do
+            echo "  $i. $action"
+            ((i++))
+        done
+    fi
+    
+    echo ""
+    log_info "Log file: $LOG_FILE"
+    echo ""
+}
+
+################################################################################
+# CLEANUP
+################################################################################
+
+cleanup() {
+    log_message "END" "=== Script execution completed ==="
+    show_summary
+}
+
+trap cleanup EXIT
 
 ################################################################################
 # ARGUMENT PARSING
 ################################################################################
 
+# Initialize
+init_script "$@"
+
+# No arguments = show help
 if [ $# -eq 0 ]; then
     show_help
     exit 0
 fi
 
+# Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
         --help|-h)
@@ -282,31 +553,56 @@ while [[ $# -gt 0 ]]; do
             check_prerequisites
             exit $?
             ;;
+        --install|-i)
+            INSTALL_PREREQ=true
+            shift
+            ;;
+        --exec|-exe)
+            EXEC_MODE=true
+            shift
+            ;;
         --install-native)
             INSTALL_NATIVE=true
             shift
             ;;
         --simulate|-s)
             SIMULATE=true
-            echo -e "${YELLOW}[SIMULATION MODE ENABLED]${NC}"
+            log_warning "[SIMULATION MODE ENABLED]"
+            track_action "Simulation mode enabled"
             shift
             ;;
         *)
-            echo -e "${RED}[ERROR]${NC} Unknown option: $1"
-            echo "Use --help to see help"
+            log_error "Unknown option: $1"
+            echo "Use --help to see available options"
             exit 1
             ;;
     esac
 done
 
 ################################################################################
-# VALIDATION AND EXECUTION
+# EXECUTION
 ################################################################################
 
+# Install prerequisites if requested
+if [ "$INSTALL_PREREQ" = true ]; then
+    install_prerequisites
+    exit $?
+fi
+
+# Execute main installation if requested
+if [ "$EXEC_MODE" = true ]; then
+    log_info "Executing main installation..."
+    INSTALL_NATIVE=true
+    track_action "Main execution mode activated"
+fi
+
+# Install Native Host if requested
 if [ "$INSTALL_NATIVE" = true ]; then
     install_native_host
     exit $?
 fi
 
-echo -e "${YELLOW}[INFO]${NC} Nothing to do. Use --help to see available options"
+# No action specified
+log_warning "No action specified"
+log_info "Use --help to see available options"
 exit 0

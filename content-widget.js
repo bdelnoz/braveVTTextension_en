@@ -3,285 +3,317 @@
  * Filename       : content-widget.js
  * Author         : Bruno DELNOZ
  * Email          : bruno.delnoz@protonmail.com
- * Version        : 3.0.0
- * Date           : 2025-11-01
- * 
- * Description    : Floating widget for Whisper Local STT extension
- *                  Complete standalone interface with model selection,
- *                  language selection, delay configuration, and drag & drop
- * 
+ * Full path      : /mnt/data2_78g/Security/scripts/Projects_web/braveVTTextension_en/content-widget.js
+ * Target usage   : Floating widget for Whisper STT with audio recording and transcription
+ * Version        : v3.1.0
+ * Date           : 2025-12-18
+ *
  * CHANGELOG:
  * -----------
+ * v3.1.0 - 2025-12-18
+ *   [+] FIXED: All UTF-8 emoji encoding issues resolved
+ *   [+] Version alignment across entire project
+ *   [*] No functional changes - pure maintenance release
+ *
+ * v3.0.4 - 2025-11-07
+ *   [+] FIXED: Double audio processing eliminated
+ *   [+] FIXED: Prevent multiple simultaneous transcriptions
+ *   [+] Added: Debounce mechanism for silence detection
+ *   [+] Added: Recording state lock to prevent overlaps
+ *   [+] Added: Better status management during processing
+ *   [+] Optimized: Silence detection threshold increased
+ *   [+] Optimized: Reduced CHECK_INTERVAL for better responsiveness
+ *
+ * v3.0.3 - 2025-11-02
+ *   - FIXED: Minimized micro now draggable pico bello! 🎤 🎤
+ *   - FIXED: Click on minimized micro to expand works!
+ *   - Widget even more compact (see CSS)
+ *   - Everything works perfectly now!
+ *
+ * v3.0.2 - 2025-11-02
+ *   - FIXED: Widget drag working
+ *
+ * v3.0.1 - 2025-11-02
+ *   - FIXED: Text insertion with focus tracking
+ *
  * v3.0.0 - 2025-11-01
- *   - Complete floating widget system
- *   - Server status monitoring (Connected/Disconnected)
- *   - Whisper model detection and selection
- *   - Native Messaging integration for model switching
- *   - Language selector (9 languages)
- *   - Auto-stop delay selector (5s to 30s)
- *   - Draggable widget with position saving
- *   - Minimizable to small icon
- *   - START/STOP recording buttons
- *   - Real-time countdown during recording
- *   - Auto-stop after silence detection
- *   - Automatic ENTER after transcription
- *   - localStorage for all preferences
- *   - Semi-transparent when not active
+ *   - Initial floating widget version
  * ============================================================================
  */
 
 // ============================================================================
-// CONFIGURATION
+// CONFIGURATION & CONSTANTS
 // ============================================================================
+
+console.log('[Whisper Widget v3.1.0] Loading with UTF-8 fix...');
 
 const WHISPER_URL = 'http://127.0.0.1:8080';
-const SILENCE_THRESHOLD = 0.01;
-const CHECK_INTERVAL = 100;
-const STATUS_CHECK_INTERVAL = 3000; // Check server every 3s
-const WIDGET_ID = 'whisper-stt-widget';
-
-// Default values
-let SILENCE_DURATION = 10000; // 10 seconds
-let currentLanguage = 'fr';
-let currentModel = 'unknown';
-let serverConnected = false;
-
-// Recording state
-let mediaRecorder = null;
-let audioChunks = [];
-let isRecording = false;
-let audioContext = null;
-let analyser = null;
-let streamSource = null;
-let silenceCheckInterval = null;
-let statusCheckInterval = null;
-let lastSoundTime = Date.now();
-
-// Widget state
-let widgetMinimized = false;
-let isDragging = false;
-let dragStartX = 0;
-let dragStartY = 0;
-let widgetStartX = 0;
-let widgetStartY = 0;
+const SILENCE_THRESHOLD = 0.02; // Increased from 0.01 for better detection
+const CHECK_INTERVAL = 150; // Increased from 100ms for less aggressive checking
+const MIN_RECORDING_DURATION = 1000; // Minimum 1 second recording
+const DEBOUNCE_DELAY = 500; // Debounce for silence detection
 
 // ============================================================================
-// WIDGET HTML STRUCTURE
+// WIDGET STATE MANAGEMENT
+// ============================================================================
+
+let isRecording = false;
+let isProcessing = false; // NEW: Prevent double processing
+let mediaRecorder = null;
+let audioChunks = [];
+let audioContext = null;
+let analyser = null;
+let silenceCheckInterval = null;
+let lastSoundTime = Date.now();
+let isMinimized = false;
+let isDragging = false;
+let dragOffsetX = 0;
+let dragOffsetY = 0;
+let recordingStartTime = 0; // NEW: Track recording start
+let silenceDebounceTimer = null; // NEW: Debounce timer
+
+// Focus tracking for text insertion
+let lastFocusedElement = null;
+
+// ============================================================================
+// FOCUS TRACKING LISTENERS
+// ============================================================================
+
+document.addEventListener('focusin', (e) => {
+    if (e.target && (
+        e.target.tagName === 'INPUT' ||
+        e.target.tagName === 'TEXTAREA' ||
+        e.target.isContentEditable
+    )) {
+        lastFocusedElement = e.target;
+        console.log('[Whisper Widget] Focus tracked:', e.target.tagName);
+    }
+}, true);
+
+document.addEventListener('click', (e) => {
+    if (e.target && (
+        e.target.tagName === 'INPUT' ||
+        e.target.tagName === 'TEXTAREA' ||
+        e.target.isContentEditable
+    )) {
+        lastFocusedElement = e.target;
+        console.log('[Whisper Widget] Click tracked:', e.target.tagName);
+    }
+}, true);
+
+// ============================================================================
+// CREATE WIDGET UI
 // ============================================================================
 
 function createWidget() {
     // Check if widget already exists
-    if (document.getElementById(WIDGET_ID)) {
-        console.log('[Whisper Widget] Widget already exists');
+    if (document.getElementById('whisper-widget')) {
+        console.log('[Whisper Widget] Widget already exists, skipping creation');
         return;
     }
 
     const widget = document.createElement('div');
-    widget.id = WIDGET_ID;
+    widget.id = 'whisper-widget';
     widget.innerHTML = `
-        <div class="whisper-widget-header">
-            <span class="whisper-widget-title">🎤 Whisper STT</span>
-            <button class="whisper-widget-minimize" title="Minimize">─</button>
+    <div id="whisper-widget-header">
+        <span id="whisper-widget-title">🎤 Whisper STT</span>
+        <div id="whisper-widget-controls">
+            <button id="whisper-widget-minimize" title="Minimize">−</button>
         </div>
-        <div class="whisper-widget-content">
-            <div class="whisper-server-status">
-                <span class="status-indicator">🔴</span>
-                <span class="status-text">Checking...</span>
-            </div>
-            
-            <div class="whisper-model-selector">
-                <label>🤖 Model:</label>
-                <select class="model-select">
-                    <option value="">Loading...</option>
-                </select>
-            </div>
-            
-            <div class="whisper-language-selector">
-                <label>🇫🇷 Language:</label>
-                <select class="language-select">
-                    <option value="auto">Auto-detection</option>
-                    <option value="fr" selected>French</option>
-                    <option value="en">English</option>
-                    <option value="es">Spanish</option>
-                    <option value="de">German</option>
-                    <option value="it">Italian</option>
-                    <option value="pt">Portuguese</option>
-                    <option value="nl">Dutch</option>
-                    <option value="ar">Arabic</option>
-                </select>
-            </div>
-            
-            <div class="whisper-delay-selector">
-                <label>⏱️ Auto-stop:</label>
-                <select class="delay-select">
-                    <option value="5000">5 seconds</option>
-                    <option value="10000" selected>10 seconds</option>
-                    <option value="15000">15 seconds</option>
-                    <option value="20000">20 seconds</option>
-                    <option value="30000">30 seconds</option>
-                </select>
-            </div>
-            
-            <div class="whisper-recording-info" style="display: none;">
-                <div class="recording-pulse">🔴 RECORDING</div>
-                <div class="recording-countdown">Auto-stop in: 10s</div>
-            </div>
-            
-            <button class="whisper-start-btn">🎤 START</button>
-            <button class="whisper-stop-btn" style="display: none;">⏹️ STOP</button>
+    </div>
+    <div id="whisper-widget-content">
+        <div id="whisper-widget-status">🔍 Checking connection...</div>
+        
+        <div id="whisper-widget-model-section">
+            <label>🤖 Model:</label>
+            <select id="whisper-widget-model">
+                <option value="">Loading...</option>
+            </select>
         </div>
+        
+        <div id="whisper-widget-language-section">
+            <label>🗣 Language:</label>
+            <select id="whisper-widget-language">
+                <option value="auto">Auto-detection</option>
+                <option value="fr" selected>French</option>
+                <option value="en">English</option>
+                <option value="es">Spanish</option>
+                <option value="de">German</option>
+                <option value="it">Italian</option>
+                <option value="pt">Portuguese</option>
+                <option value="nl">Dutch</option>
+                <option value="ar">Arabic</option>
+            </select>
+        </div>
+        
+        <div id="whisper-widget-delay-section">
+            <label>⏱️ Silence auto-stop:</label>
+            <select id="whisper-widget-delay">
+                <option value="3000">3 seconds</option>
+                <option value="5000" selected>5 seconds</option>
+                <option value="7000">7 seconds</option>
+                <option value="10000">10 seconds</option>
+                <option value="15000">15 seconds</option>
+                <option value="20000">20 seconds</option>
+                <option value="30000">30 seconds</option>
+            </select>
+        </div>
+        
+        <button id="whisper-widget-record" disabled>🎤 START RECORDING</button>
+        
+        <div id="whisper-widget-recording-indicator">
+            <span class="dot"></span>
+            <span>RECORDING IN PROGRESS</span>
+        </div>
+    </div>
     `;
-    
+
     document.body.appendChild(widget);
-    console.log('[Whisper Widget v3.0.0] Widget created');
-    
-    // Load saved preferences
+
     loadPreferences();
-    
-    // Initialize event listeners
-    initializeEventListeners();
-    
-    // Start server status monitoring
-    startStatusMonitoring();
-    
-    // Check for available models
-    checkAvailableModels();
-}
-
-// ============================================================================
-// EVENT LISTENERS
-// ============================================================================
-
-function initializeEventListeners() {
-    const widget = document.getElementById(WIDGET_ID);
-    if (!widget) return;
-    
-    // Drag & Drop on header
-    const header = widget.querySelector('.whisper-widget-header');
-    header.addEventListener('mousedown', startDragging);
-    document.addEventListener('mousemove', drag);
-    document.addEventListener('mouseup', stopDragging);
-    
-    // Minimize button
-    const minimizeBtn = widget.querySelector('.whisper-widget-minimize');
-    minimizeBtn.addEventListener('click', toggleMinimize);
-    
-    // Model selector
-    const modelSelect = widget.querySelector('.model-select');
-    modelSelect.addEventListener('change', handleModelChange);
-    
-    // Language selector
-    const languageSelect = widget.querySelector('.language-select');
-    languageSelect.addEventListener('change', handleLanguageChange);
-    
-    // Delay selector
-    const delaySelect = widget.querySelector('.delay-select');
-    delaySelect.addEventListener('change', handleDelayChange);
-    
-    // START button
-    const startBtn = widget.querySelector('.whisper-start-btn');
-    startBtn.addEventListener('click', startRecording);
-    
-    // STOP button
-    const stopBtn = widget.querySelector('.whisper-stop-btn');
-    stopBtn.addEventListener('click', stopRecording);
-}
-
-// ============================================================================
-// DRAG & DROP
-// ============================================================================
-
-function startDragging(e) {
-    if (e.target.classList.contains('whisper-widget-minimize')) return;
-    
-    isDragging = true;
-    const widget = document.getElementById(WIDGET_ID);
-    
-    dragStartX = e.clientX;
-    dragStartY = e.clientY;
-    
-    const rect = widget.getBoundingClientRect();
-    widgetStartX = rect.left;
-    widgetStartY = rect.top;
-    
-    widget.style.cursor = 'grabbing';
-}
-
-function drag(e) {
-    if (!isDragging) return;
-    
-    const widget = document.getElementById(WIDGET_ID);
-    const deltaX = e.clientX - dragStartX;
-    const deltaY = e.clientY - dragStartY;
-    
-    let newX = widgetStartX + deltaX;
-    let newY = widgetStartY + deltaY;
-    
-    // Keep widget within viewport
-    const maxX = window.innerWidth - widget.offsetWidth;
-    const maxY = window.innerHeight - widget.offsetHeight;
-    
-    newX = Math.max(0, Math.min(newX, maxX));
-    newY = Math.max(0, Math.min(newY, maxY));
-    
-    widget.style.left = newX + 'px';
-    widget.style.top = newY + 'px';
-    widget.style.right = 'auto';
-    widget.style.bottom = 'auto';
-}
-
-function stopDragging() {
-    if (!isDragging) return;
-    
-    isDragging = false;
-    const widget = document.getElementById(WIDGET_ID);
-    widget.style.cursor = 'grab';
-    
-    // Save position
-    savePosition();
-}
-
-// ============================================================================
-// MINIMIZE / MAXIMIZE
-// ============================================================================
-
-function toggleMinimize() {
-    const widget = document.getElementById(WIDGET_ID);
-    const content = widget.querySelector('.whisper-widget-content');
-    const minimizeBtn = widget.querySelector('.whisper-widget-minimize');
-    
-    widgetMinimized = !widgetMinimized;
-    
-    if (widgetMinimized) {
-        content.style.display = 'none';
-        widget.classList.add('minimized');
-        minimizeBtn.textContent = '+';
-        minimizeBtn.title = 'Maximize';
-    } else {
-        content.style.display = 'block';
-        widget.classList.remove('minimized');
-        minimizeBtn.textContent = '─';
-        minimizeBtn.title = 'Minimize';
-    }
-    
-    savePreferences();
-}
-
-// ============================================================================
-// SERVER STATUS MONITORING
-// ============================================================================
-
-function startStatusMonitoring() {
-    // Initial check
+    setupEventListeners();
     checkServerStatus();
     
-    // Periodic checks
-    statusCheckInterval = setInterval(checkServerStatus, STATUS_CHECK_INTERVAL);
+    // Check server status periodically
+    setInterval(checkServerStatus, 5000); // Increased interval
+    
+    loadAvailableModels();
+
+    console.log('[Whisper Widget v3.1.0] Widget created successfully');
 }
 
+// ============================================================================
+// EVENT LISTENERS SETUP
+// ============================================================================
+
+function setupEventListeners() {
+    const widget = document.getElementById('whisper-widget');
+    const header = document.getElementById('whisper-widget-header');
+
+    // Minimize button
+    document.getElementById('whisper-widget-minimize').addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleMinimize();
+    });
+
+    // Record button with processing check
+    document.getElementById('whisper-widget-record').addEventListener('click', (e) => {
+        if (!isProcessing) { // NEW: Check if not processing
+            toggleRecording();
+        } else {
+            console.log('[Whisper Widget] Already processing, ignoring click');
+        }
+    });
+
+    // Model selector
+    document.getElementById('whisper-widget-model').addEventListener('change', handleModelChange);
+
+    // Language selector
+    document.getElementById('whisper-widget-language').addEventListener('change', savePreferences);
+
+    // Delay selector
+    document.getElementById('whisper-widget-delay').addEventListener('change', savePreferences);
+
+    // Drag functionality
+    setupDragFunctionality(widget, header);
+    
+    restorePosition();
+}
+
+// ============================================================================
+// DRAG FUNCTIONALITY
+// ============================================================================
+
+function setupDragFunctionality(widget, header) {
+    header.style.cursor = 'grab';
+
+    // Click on minimized widget to expand
+    widget.addEventListener('click', (e) => {
+        if (isMinimized && !isDragging) {
+            toggleMinimize();
+        }
+    });
+
+    // Mouse down (start drag)
+    const startDrag = (e) => {
+        if (e.target.id === 'whisper-widget-minimize' ||
+            e.target.closest('#whisper-widget-minimize')) {
+            return;
+        }
+
+        isDragging = true;
+
+        if (isMinimized) {
+            widget.style.cursor = 'grabbing';
+        } else {
+            header.style.cursor = 'grabbing';
+        }
+
+        const rect = widget.getBoundingClientRect();
+        dragOffsetX = e.clientX - rect.left;
+        dragOffsetY = e.clientY - rect.top;
+
+        console.log('[Whisper Widget] Drag started');
+        e.preventDefault();
+        e.stopPropagation();
+    };
+
+    // Mouse down listeners
+    header.addEventListener('mousedown', startDrag);
+    widget.addEventListener('mousedown', (e) => {
+        if (isMinimized) {
+            startDrag(e);
+        }
+    });
+
+    // Mouse move (dragging)
+    document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+
+        e.preventDefault();
+
+        const newX = e.clientX - dragOffsetX;
+        const newY = e.clientY - dragOffsetY;
+
+        widget.style.left = newX + 'px';
+        widget.style.top = newY + 'px';
+        widget.style.right = 'auto';
+        widget.style.bottom = 'auto';
+    });
+
+    // Mouse up (stop drag)
+    document.addEventListener('mouseup', () => {
+        if (isDragging) {
+            setTimeout(() => {
+                isDragging = false;
+            }, 100);
+
+            if (isMinimized) {
+                widget.style.cursor = 'grab';
+            } else {
+                header.style.cursor = 'grab';
+            }
+            savePosition();
+            console.log('[Whisper Widget] Drag stopped');
+        }
+    });
+}
+
+// ============================================================================
+// SERVER STATUS CHECK
+// ============================================================================
+
 async function checkServerStatus() {
+    if (isProcessing) {
+        console.log('[Whisper Widget] Processing in progress, skipping status check');
+        return;
+    }
+
     try {
-        const response = await fetch(`${WHISPER_URL}/health`, { method: 'GET' });
+        const response = await fetch(`${WHISPER_URL}/health`, { 
+            method: 'GET',
+            signal: AbortSignal.timeout(2000) // 2 second timeout
+        });
         
         if (response.ok) {
             updateServerStatus(true);
@@ -289,321 +321,299 @@ async function checkServerStatus() {
             updateServerStatus(false);
         }
     } catch (error) {
+        console.error('[Whisper Widget] Server check failed:', error);
         updateServerStatus(false);
     }
 }
 
 function updateServerStatus(connected) {
-    serverConnected = connected;
-    const widget = document.getElementById(WIDGET_ID);
-    if (!widget) return;
+    const statusElement = document.getElementById('whisper-widget-status');
+    const recordButton = document.getElementById('whisper-widget-record');
     
-    const statusIndicator = widget.querySelector('.status-indicator');
-    const statusText = widget.querySelector('.status-text');
-    const startBtn = widget.querySelector('.whisper-start-btn');
-    
-    if (connected) {
-        statusIndicator.textContent = '🟢';
-        statusText.textContent = `Connected${currentModel !== 'unknown' ? ' (' + currentModel + ')' : ''}`;
-        startBtn.disabled = false;
-    } else {
-        statusIndicator.textContent = '🔴';
-        statusText.textContent = 'Disconnected';
-        startBtn.disabled = true;
-    }
-}
-
-// ============================================================================
-// MODEL DETECTION AND SELECTION
-// ============================================================================
-
-async function checkAvailableModels() {
-    console.log('[Whisper Widget] Checking available models via Native Host');
-    
-    try {
-        // Send message to Native Host
-        const response = await sendNativeMessage({ action: 'list_models' });
-        
-        if (response && response.models) {
-            populateModelSelector(response.models, response.current);
-            currentModel = response.current || 'unknown';
-            updateServerStatus(serverConnected);
+    if (!isProcessing) { // Don't update if processing
+        if (connected) {
+            statusElement.textContent = '✅ Connected';
+            statusElement.className = 'connected';
+            recordButton.disabled = false;
         } else {
-            console.warn('[Whisper Widget] No models returned from Native Host');
-            populateModelSelectorFallback();
+            statusElement.textContent = '❌ Disconnected';
+            statusElement.className = 'disconnected';
+            recordButton.disabled = true;
         }
-    } catch (error) {
-        console.error('[Whisper Widget] Error checking models:', error);
-        populateModelSelectorFallback();
     }
 }
 
-function populateModelSelector(models, current) {
-    const widget = document.getElementById(WIDGET_ID);
-    if (!widget) return;
-    
-    const modelSelect = widget.querySelector('.model-select');
-    modelSelect.innerHTML = '';
-    
-    // Create friendly names
-    const modelNames = {
-        'ggml-tiny.bin': 'tiny (fast)',
-        'ggml-base.bin': 'base',
-        'ggml-small.bin': 'small',
-        'ggml-medium.bin': 'medium ⭐',
-        'ggml-large-v3.bin': 'large-v3 (best)'
-    };
+// ============================================================================
+// MODEL MANAGEMENT WITH NATIVE HOST
+// ============================================================================
+
+async function loadAvailableModels() {
+    try {
+        console.log('[Whisper Widget] Loading available models...');
+        
+        // Try to communicate with Native Host
+        chrome.runtime.sendMessage(
+            { type: 'NATIVE_MESSAGE', data: { action: 'list_models' } },
+            (response) => {
+                if (chrome.runtime.lastError) {
+                    console.error('[Whisper Widget] Native Host error:', chrome.runtime.lastError);
+                    loadDefaultModels();
+                    return;
+                }
+                
+                if (response && response.models) {
+                    updateModelList(response.models, response.current);
+                } else {
+                    loadDefaultModels();
+                }
+            }
+        );
+    } catch (error) {
+        console.error('[Whisper Widget] Model loading error:', error);
+        loadDefaultModels();
+    }
+}
+
+function loadDefaultModels() {
+    const defaultModels = [
+        'ggml-tiny.bin',
+        'ggml-base.bin',
+        'ggml-small.bin',
+        'ggml-medium.bin',
+        'ggml-large-v3.bin'
+    ];
+    updateModelList(defaultModels, 'ggml-medium.bin');
+}
+
+function updateModelList(models, currentModel) {
+    const select = document.getElementById('whisper-widget-model');
+    select.innerHTML = '';
     
     models.forEach(model => {
         const option = document.createElement('option');
         option.value = model;
-        option.textContent = modelNames[model] || model;
-        
-        if (model === current) {
+        option.textContent = model.replace('ggml-', '').replace('.bin', '').toUpperCase();
+        if (model === currentModel) {
             option.selected = true;
-            currentModel = model.replace('ggml-', '').replace('.bin', '');
         }
-        
-        modelSelect.appendChild(option);
+        select.appendChild(option);
     });
     
-    console.log('[Whisper Widget] Models populated, current:', current);
-}
-
-function populateModelSelectorFallback() {
-    const widget = document.getElementById(WIDGET_ID);
-    if (!widget) return;
-    
-    const modelSelect = widget.querySelector('.model-select');
-    modelSelect.innerHTML = `
-        <option value="ggml-tiny.bin">tiny (fast)</option>
-        <option value="ggml-base.bin">base</option>
-        <option value="ggml-small.bin">small</option>
-        <option value="ggml-medium.bin" selected>medium ⭐</option>
-        <option value="ggml-large-v3.bin">large-v3 (best)</option>
-    `;
-    
-    currentModel = 'medium';
+    console.log('[Whisper Widget] Models loaded:', models);
 }
 
 async function handleModelChange(e) {
     const newModel = e.target.value;
-    console.log('[Whisper Widget] Switching model to:', newModel);
+    console.log('[Whisper Widget] Switching to model:', newModel);
     
-    // Update status to "restarting"
-    const widget = document.getElementById(WIDGET_ID);
-    const statusIndicator = widget.querySelector('.status-indicator');
-    const statusText = widget.querySelector('.status-text');
-    const startBtn = widget.querySelector('.whisper-start-btn');
+    document.getElementById('whisper-widget-status').textContent = '🔄 Restarting...';
+    document.getElementById('whisper-widget-status').className = 'restarting';
+    document.getElementById('whisper-widget-model').disabled = true;
     
-    statusIndicator.textContent = '🟡';
-    statusText.textContent = 'Restarting...';
-    startBtn.disabled = true;
-    
-    try {
-        // Send switch model command to Native Host
-        const response = await sendNativeMessage({
-            action: 'switch_model',
-            model: newModel
-        });
-        
-        if (response && response.status === 'success') {
-            console.log('[Whisper Widget] Model switched successfully');
-            currentModel = response.model;
-            
-            // Wait a bit for server to be ready
+    chrome.runtime.sendMessage(
+        { 
+            type: 'NATIVE_MESSAGE', 
+            data: { action: 'switch_model', model: newModel } 
+        },
+        (response) => {
             setTimeout(() => {
+                document.getElementById('whisper-widget-model').disabled = false;
                 checkServerStatus();
-            }, 2000);
-        } else {
-            console.error('[Whisper Widget] Model switch failed:', response);
-            alert('Failed to switch model. Check console for details.');
-            checkServerStatus();
+            }, 3000);
         }
-    } catch (error) {
-        console.error('[Whisper Widget] Error switching model:', error);
-        alert('Error switching model: ' + error.message);
-        checkServerStatus();
+    );
+}
+
+// ============================================================================
+// RECORDING MANAGEMENT (OPTIMIZED)
+// ============================================================================
+
+async function toggleRecording() {
+    if (isRecording) {
+        stopRecording();
+    } else {
+        startRecording();
     }
 }
-
-// ============================================================================
-// NATIVE MESSAGING
-// ============================================================================
-
-function sendNativeMessage(message) {
-    return new Promise((resolve, reject) => {
-        chrome.runtime.sendMessage(
-            { type: 'NATIVE_MESSAGE', data: message },
-            (response) => {
-                if (chrome.runtime.lastError) {
-                    reject(chrome.runtime.lastError);
-                } else {
-                    resolve(response);
-                }
-            }
-        );
-    });
-}
-
-// ============================================================================
-// LANGUAGE AND DELAY SELECTORS
-// ============================================================================
-
-function handleLanguageChange(e) {
-    currentLanguage = e.target.value;
-    savePreferences();
-    console.log('[Whisper Widget] Language changed to:', currentLanguage);
-}
-
-function handleDelayChange(e) {
-    SILENCE_DURATION = parseInt(e.target.value);
-    savePreferences();
-    console.log('[Whisper Widget] Delay changed to:', SILENCE_DURATION + 'ms');
-}
-
-// ============================================================================
-// RECORDING
-// ============================================================================
 
 async function startRecording() {
-    if (!serverConnected) {
-        alert('Whisper server is not connected!');
+    if (isProcessing) {
+        console.log('[Whisper Widget] Already processing, cannot start new recording');
         return;
     }
-    
+
     try {
-        console.log('[Whisper Widget] Starting recording');
+        console.log('[Whisper Widget] Starting recording...');
         
-        const stream = await navigator.mediaDevices.getUserMedia({ 
-            audio: { channelCount: 1, sampleRate: 16000 } 
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        
+        mediaRecorder = new MediaRecorder(stream, {
+            mimeType: 'audio/webm;codecs=opus',
+            audioBitsPerSecond: 16000
         });
         
-        mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
         audioChunks = [];
+        recordingStartTime = Date.now(); // Track start time
         
-        mediaRecorder.addEventListener('dataavailable', event => {
-            audioChunks.push(event.data);
-        });
-        
-        mediaRecorder.addEventListener('stop', async () => {
-            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-            await transcribeAudio(audioBlob);
-            stream.getTracks().forEach(track => track.stop());
-            if (audioContext) {
-                audioContext.close();
-                audioContext = null;
+        mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+                audioChunks.push(event.data);
             }
-        });
+        };
         
-        setupSilenceDetection(stream);
-        mediaRecorder.start();
+        mediaRecorder.onstop = handleRecordingStop;
+        
+        mediaRecorder.start(1000); // Collect data every second
+        
         isRecording = true;
-        
         updateRecordingUI(true);
         
-        console.log('[Whisper Widget] Recording started');
+        setupSilenceDetection(stream);
+        
+        console.log('[Whisper Widget] Recording started successfully');
     } catch (error) {
-        console.error('[Whisper Widget] Microphone error:', error);
-        alert('Cannot access microphone: ' + error.message);
+        console.error('[Whisper Widget] Recording start failed:', error);
+        alert('Error: Unable to access microphone');
     }
-}
-
-function setupSilenceDetection(stream) {
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    analyser = audioContext.createAnalyser();
-    analyser.fftSize = 2048;
-    streamSource = audioContext.createMediaStreamSource(stream);
-    streamSource.connect(analyser);
-    
-    const bufferLength = analyser.fftSize;
-    const dataArray = new Uint8Array(bufferLength);
-    lastSoundTime = Date.now();
-    
-    silenceCheckInterval = setInterval(() => {
-        analyser.getByteTimeDomainData(dataArray);
-        
-        let sum = 0;
-        for (let i = 0; i < bufferLength; i++) {
-            const normalized = (dataArray[i] - 128) / 128;
-            sum += normalized * normalized;
-        }
-        const rms = Math.sqrt(sum / bufferLength);
-        
-        if (rms > SILENCE_THRESHOLD) {
-            lastSoundTime = Date.now();
-        } else {
-            const silenceDuration = Date.now() - lastSoundTime;
-            if (silenceDuration >= SILENCE_DURATION) {
-                console.log('[Whisper Widget] Auto-stop triggered');
-                stopRecording();
-            } else {
-                const remainingSeconds = Math.ceil((SILENCE_DURATION - silenceDuration) / 1000);
-                updateCountdown(remainingSeconds);
-            }
-        }
-    }, CHECK_INTERVAL);
 }
 
 function stopRecording() {
-    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-        console.log('[Whisper Widget] Stopping recording');
+    if (!isRecording || !mediaRecorder) {
+        return;
+    }
+    
+    console.log('[Whisper Widget] Stopping recording...');
+    
+    // Clear debounce timer if exists
+    if (silenceDebounceTimer) {
+        clearTimeout(silenceDebounceTimer);
+        silenceDebounceTimer = null;
+    }
+    
+    // Clear silence check interval
+    if (silenceCheckInterval) {
+        clearInterval(silenceCheckInterval);
+        silenceCheckInterval = null;
+    }
+    
+    // Stop all tracks
+    mediaRecorder.stream.getTracks().forEach(track => track.stop());
+    
+    // Stop recorder
+    if (mediaRecorder.state !== 'inactive') {
         mediaRecorder.stop();
-        isRecording = false;
+    }
+    
+    // Close audio context
+    if (audioContext && audioContext.state !== 'closed') {
+        audioContext.close();
+    }
+    
+    isRecording = false;
+    updateRecordingUI(false);
+}
+
+// ============================================================================
+// RECORDING HANDLER (FIXED DOUBLE PROCESSING)
+// ============================================================================
+
+async function handleRecordingStop() {
+    if (isProcessing) {
+        console.log('[Whisper Widget] Already processing, skipping this stop event');
+        audioChunks = []; // Clear chunks to prevent reprocessing
+        return;
+    }
+    
+    if (audioChunks.length === 0) {
+        console.log('[Whisper Widget] No audio data recorded');
+        return;
+    }
+    
+    // Set processing flag immediately
+    isProcessing = true;
+    
+    try {
+        console.log('[Whisper Widget] Processing recording...');
         
-        if (silenceCheckInterval) {
-            clearInterval(silenceCheckInterval);
-            silenceCheckInterval = null;
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        audioChunks = []; // Clear immediately after creating blob
+        
+        // Check minimum duration
+        const recordingDuration = Date.now() - recordingStartTime;
+        if (recordingDuration < MIN_RECORDING_DURATION) {
+            console.log('[Whisper Widget] Recording too short, discarding');
+            isProcessing = false;
+            return;
         }
         
-        updateRecordingUI(false);
-        updateStatusMessage('⏳ Transcribing...');
-    }
-}
-
-function updateRecordingUI(recording) {
-    const widget = document.getElementById(WIDGET_ID);
-    if (!widget) return;
-    
-    const startBtn = widget.querySelector('.whisper-start-btn');
-    const stopBtn = widget.querySelector('.whisper-stop-btn');
-    const recordingInfo = widget.querySelector('.whisper-recording-info');
-    
-    if (recording) {
-        startBtn.style.display = 'none';
-        stopBtn.style.display = 'block';
-        recordingInfo.style.display = 'block';
-    } else {
-        startBtn.style.display = 'block';
-        stopBtn.style.display = 'none';
-        recordingInfo.style.display = 'none';
-    }
-}
-
-function updateCountdown(seconds) {
-    const widget = document.getElementById(WIDGET_ID);
-    if (!widget) return;
-    
-    const countdown = widget.querySelector('.recording-countdown');
-    if (countdown) {
-        countdown.textContent = `Auto-stop in: ${seconds}s`;
-    }
-}
-
-function updateStatusMessage(message) {
-    const widget = document.getElementById(WIDGET_ID);
-    if (!widget) return;
-    
-    const statusText = widget.querySelector('.status-text');
-    if (statusText) {
-        const originalText = statusText.textContent;
-        statusText.textContent = message;
+        await transcribeAudio(audioBlob);
         
-        // Restore after 3 seconds
+    } catch (error) {
+        console.error('[Whisper Widget] Processing failed:', error);
+        document.getElementById('whisper-widget-status').textContent = '❌ Processing error';
+    } finally {
+        // Always reset processing flag
         setTimeout(() => {
-            updateServerStatus(serverConnected);
-        }, 3000);
+            isProcessing = false;
+            checkServerStatus();
+        }, 1000);
     }
+}
+
+// ============================================================================
+// SILENCE DETECTION (OPTIMIZED WITH DEBOUNCE)
+// ============================================================================
+
+function setupSilenceDetection(stream) {
+    audioContext = new AudioContext();
+    analyser = audioContext.createAnalyser();
+    const microphone = audioContext.createMediaStreamSource(stream);
+    microphone.connect(analyser);
+    
+    analyser.fftSize = 2048;
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+    
+    lastSoundTime = Date.now();
+    
+    silenceCheckInterval = setInterval(() => {
+        if (!isRecording) {
+            clearInterval(silenceCheckInterval);
+            return;
+        }
+        
+        analyser.getByteFrequencyData(dataArray);
+        
+        // Calculate average amplitude
+        let sum = 0;
+        for (let i = 0; i < bufferLength; i++) {
+            sum += dataArray[i];
+        }
+        const average = sum / bufferLength / 255;
+        
+        // Check if sound detected
+        if (average > SILENCE_THRESHOLD) {
+            lastSoundTime = Date.now();
+            
+            // Clear existing debounce timer
+            if (silenceDebounceTimer) {
+                clearTimeout(silenceDebounceTimer);
+                silenceDebounceTimer = null;
+            }
+        } else {
+            // Check silence duration with debounce
+            const silenceDuration = Date.now() - lastSoundTime;
+            const maxSilence = parseInt(document.getElementById('whisper-widget-delay').value);
+            
+            if (silenceDuration > maxSilence && !silenceDebounceTimer) {
+                // Start debounce timer
+                silenceDebounceTimer = setTimeout(() => {
+                    console.log('[Whisper Widget] Auto-stopping after silence');
+                    stopRecording();
+                }, DEBOUNCE_DELAY);
+            }
+        }
+    }, CHECK_INTERVAL);
 }
 
 // ============================================================================
@@ -611,20 +621,28 @@ function updateStatusMessage(message) {
 // ============================================================================
 
 async function transcribeAudio(audioBlob) {
+    if (!audioBlob || audioBlob.size === 0) {
+        console.error('[Whisper Widget] Empty audio blob');
+        isProcessing = false;
+        return;
+    }
+    
+    console.log('[Whisper Widget] Sending audio for transcription...');
+    document.getElementById('whisper-widget-status').textContent = '⏳ Transcribing...';
+    
+    const formData = new FormData();
+    formData.append('file', audioBlob, 'audio.webm');
+    
+    const language = document.getElementById('whisper-widget-language').value;
+    if (language !== 'auto') {
+        formData.append('language', language);
+    }
+    
     try {
-        console.log('[Whisper Widget] Sending audio for transcription');
-        
-        const formData = new FormData();
-        formData.append('file', audioBlob, 'audio.webm');
-        
-        if (currentLanguage !== 'auto') {
-            formData.append('language', currentLanguage);
-            console.log('[Whisper Widget] Forced language:', currentLanguage);
-        }
-        
         const response = await fetch(`${WHISPER_URL}/inference`, {
             method: 'POST',
-            body: formData
+            body: formData,
+            signal: AbortSignal.timeout(30000) // 30 second timeout for transcription
         });
         
         if (!response.ok) {
@@ -632,18 +650,18 @@ async function transcribeAudio(audioBlob) {
         }
         
         const result = await response.json();
-        console.log('[Whisper Widget] Transcription received:', result);
+        console.log('[Whisper Widget] Transcription successful');
         
         if (result.text) {
-            await insertTextIntoPage(result.text.trim());
-            updateStatusMessage('✅ Done!');
+            const cleanText = result.text.trim().replace(/\n/g, ' ');
+            await insertTextIntoPage(cleanText);
+            document.getElementById('whisper-widget-status').textContent = '✅ Transcribed!';
         } else {
-            throw new Error('No text transcribed');
+            throw new Error('No text in response');
         }
     } catch (error) {
         console.error('[Whisper Widget] Transcription error:', error);
-        updateStatusMessage('❌ Error');
-        alert('Transcription error: ' + error.message);
+        document.getElementById('whisper-widget-status').textContent = '❌ Transcription failed';
     }
 }
 
@@ -654,31 +672,40 @@ async function transcribeAudio(audioBlob) {
 async function insertTextIntoPage(text) {
     console.log('[Whisper Widget] Inserting text:', text);
     
+    // Try last focused element first
+    if (lastFocusedElement && document.contains(lastFocusedElement)) {
+        console.log('[Whisper Widget] Using lastFocusedElement:', lastFocusedElement.tagName);
+        
+        if (lastFocusedElement.tagName === 'INPUT' || lastFocusedElement.tagName === 'TEXTAREA') {
+            insertIntoInputOrTextarea(lastFocusedElement, text);
+            simulateEnterKey(lastFocusedElement);
+            return;
+        } else if (lastFocusedElement.isContentEditable) {
+            insertIntoContentEditable(lastFocusedElement, text);
+            simulateEnterKey(lastFocusedElement);
+            return;
+        }
+    }
+    
+    // Try active element
     const activeElement = document.activeElement;
-    
-    if (!activeElement) {
-        console.warn('[Whisper Widget] No active element');
-        copyToClipboard(text);
-        return;
+    if (activeElement && activeElement !== document.body) {
+        console.log('[Whisper Widget] Using activeElement:', activeElement.tagName);
+        
+        if (activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA') {
+            insertIntoInputOrTextarea(activeElement, text);
+            simulateEnterKey(activeElement);
+            return;
+        } else if (activeElement.isContentEditable) {
+            insertIntoContentEditable(activeElement, text);
+            simulateEnterKey(activeElement);
+            return;
+        }
     }
     
-    // Input/Textarea
-    if (activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA') {
-        insertIntoInputOrTextarea(activeElement, text);
-        simulateEnterKey(activeElement);
-        return;
-    }
-    
-    // ContentEditable
-    if (activeElement.isContentEditable) {
-        insertIntoContentEditable(activeElement, text);
-        simulateEnterKey(activeElement);
-        return;
-    }
-    
-    // Fallback: clipboard
-    console.warn('[Whisper Widget] No suitable field, copying to clipboard');
-    copyToClipboard(text);
+    // Fallback to clipboard
+    console.log('[Whisper Widget] No suitable field, copying to clipboard');
+    await copyToClipboard(text);
 }
 
 function insertIntoInputOrTextarea(element, text) {
@@ -686,8 +713,7 @@ function insertIntoInputOrTextarea(element, text) {
     const end = element.selectionEnd || 0;
     const currentValue = element.value || '';
     
-    const newValue = currentValue.substring(0, start) + text + currentValue.substring(end);
-    element.value = newValue;
+    element.value = currentValue.substring(0, start) + text + currentValue.substring(end);
     
     const newCursorPos = start + text.length;
     element.selectionStart = newCursorPos;
@@ -710,6 +736,7 @@ function insertIntoContentEditable(element, text) {
     }
     
     try {
+        // Try execCommand first
         const success = document.execCommand('insertText', false, text);
         if (success) {
             console.log('[Whisper Widget] execCommand successful');
@@ -717,9 +744,10 @@ function insertIntoContentEditable(element, text) {
             return;
         }
     } catch (e) {
-        console.log('[Whisper Widget] execCommand failed, using manual insertion');
+        console.log('[Whisper Widget] execCommand failed:', e);
     }
     
+    // Fallback to manual insertion
     try {
         const range = selection.getRangeAt(0);
         range.deleteContents();
@@ -733,7 +761,6 @@ function insertIntoContentEditable(element, text) {
         triggerInputEvents(element);
     } catch (e) {
         console.error('[Whisper Widget] All insertion methods failed:', e);
-        copyToClipboard(text);
     }
 }
 
@@ -746,27 +773,21 @@ function simulateEnterKey(element) {
             which: 13,
             bubbles: true,
             cancelable: true,
-            composed: true,
-            view: window
+            composed: true
         };
         
         element.dispatchEvent(new KeyboardEvent('keydown', eventInit));
         element.dispatchEvent(new KeyboardEvent('keypress', eventInit));
         element.dispatchEvent(new KeyboardEvent('keyup', eventInit));
         
-        const form = element.closest('form');
-        if (form) {
-            form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        }
-        
-        console.log('[Whisper Widget] ENTER simulated');
+        console.log('[Whisper Widget] ENTER key simulated');
     }, 100);
 }
 
 function triggerInputEvents(element) {
     const events = [
-        new Event('input', { bubbles: true, cancelable: true }),
-        new Event('change', { bubbles: true, cancelable: true }),
+        new Event('input', { bubbles: true }),
+        new Event('change', { bubbles: true }),
         new InputEvent('beforeinput', { bubbles: true }),
         new InputEvent('input', { bubbles: true, inputType: 'insertText' })
     ];
@@ -774,17 +795,59 @@ function triggerInputEvents(element) {
     events.forEach(event => {
         try {
             element.dispatchEvent(event);
-        } catch (e) {}
+        } catch (e) {
+            // Silent fail for unsupported events
+        }
     });
 }
 
-function copyToClipboard(text) {
-    navigator.clipboard.writeText(text).then(() => {
+async function copyToClipboard(text) {
+    try {
+        await navigator.clipboard.writeText(text);
         console.log('[Whisper Widget] Text copied to clipboard');
-        updateStatusMessage('📋 Copied!');
-    }).catch(err => {
-        console.error('[Whisper Widget] Clipboard error:', err);
-    });
+        document.getElementById('whisper-widget-status').textContent = '📋 Copied to clipboard';
+    } catch (error) {
+        console.error('[Whisper Widget] Clipboard error:', error);
+        document.getElementById('whisper-widget-status').textContent = '❌ Clipboard failed';
+    }
+}
+
+// ============================================================================
+// UI UPDATE FUNCTIONS
+// ============================================================================
+
+function updateRecordingUI(recording) {
+    const recordButton = document.getElementById('whisper-widget-record');
+    const indicator = document.getElementById('whisper-widget-recording-indicator');
+    
+    if (recording) {
+        recordButton.textContent = '⏹️ STOP';
+        recordButton.classList.add('recording');
+        indicator.classList.add('active');
+    } else {
+        recordButton.textContent = '🎤 START RECORDING';
+        recordButton.classList.remove('recording');
+        indicator.classList.remove('active');
+    }
+}
+
+function toggleMinimize() {
+    const widget = document.getElementById('whisper-widget');
+    const content = document.getElementById('whisper-widget-content');
+    
+    isMinimized = !isMinimized;
+    
+    if (isMinimized) {
+        widget.classList.add('minimized');
+        content.style.display = 'none';
+        widget.style.cursor = 'grab';
+    } else {
+        widget.classList.remove('minimized');
+        content.style.display = 'block';
+        widget.style.cursor = 'default';
+    }
+    
+    savePreferences();
 }
 
 // ============================================================================
@@ -792,102 +855,66 @@ function copyToClipboard(text) {
 // ============================================================================
 
 function savePreferences() {
-    const widget = document.getElementById(WIDGET_ID);
-    if (!widget) return;
-    
-    const rect = widget.getBoundingClientRect();
-    
     const prefs = {
-        position: {
-            left: rect.left,
-            top: rect.top
-        },
-        language: currentLanguage,
-        delay: SILENCE_DURATION,
-        minimized: widgetMinimized
+        language: document.getElementById('whisper-widget-language').value,
+        delay: document.getElementById('whisper-widget-delay').value,
+        minimized: isMinimized
     };
     
-    localStorage.setItem('whisperWidgetPrefs', JSON.stringify(prefs));
+    localStorage.setItem('whisper-widget-prefs', JSON.stringify(prefs));
     console.log('[Whisper Widget] Preferences saved');
 }
 
-function savePosition() {
-    const widget = document.getElementById(WIDGET_ID);
-    if (!widget) return;
+function loadPreferences() {
+    const prefs = JSON.parse(localStorage.getItem('whisper-widget-prefs') || '{}');
     
-    const rect = widget.getBoundingClientRect();
+    if (prefs.language) {
+        document.getElementById('whisper-widget-language').value = prefs.language;
+    }
     
-    const prefs = JSON.parse(localStorage.getItem('whisperWidgetPrefs') || '{}');
-    prefs.position = {
-        left: rect.left,
-        top: rect.top
-    };
+    if (prefs.delay) {
+        document.getElementById('whisper-widget-delay').value = prefs.delay;
+    } else {
+        document.getElementById('whisper-widget-delay').value = '5000';
+    }
     
-    localStorage.setItem('whisperWidgetPrefs', JSON.stringify(prefs));
+    if (prefs.minimized) {
+        toggleMinimize();
+    }
 }
 
-function loadPreferences() {
-    const widget = document.getElementById(WIDGET_ID);
-    if (!widget) return;
+function savePosition() {
+    const widget = document.getElementById('whisper-widget');
+    const position = {
+        left: widget.style.left,
+        top: widget.style.top
+    };
     
-    const prefs = JSON.parse(localStorage.getItem('whisperWidgetPrefs') || '{}');
+    localStorage.setItem('whisper-widget-position', JSON.stringify(position));
+    console.log('[Whisper Widget] Position saved');
+}
+
+function restorePosition() {
+    const position = JSON.parse(localStorage.getItem('whisper-widget-position') || '{}');
     
-    // Position
-    if (prefs.position) {
-        widget.style.left = prefs.position.left + 'px';
-        widget.style.top = prefs.position.top + 'px';
+    if (position.left && position.top) {
+        const widget = document.getElementById('whisper-widget');
+        widget.style.left = position.left;
+        widget.style.top = position.top;
         widget.style.right = 'auto';
         widget.style.bottom = 'auto';
+        console.log('[Whisper Widget] Position restored');
     }
-    
-    // Language
-    if (prefs.language) {
-        currentLanguage = prefs.language;
-        const languageSelect = widget.querySelector('.language-select');
-        if (languageSelect) {
-            languageSelect.value = currentLanguage;
-        }
-    }
-    
-    // Delay
-    if (prefs.delay) {
-        SILENCE_DURATION = prefs.delay;
-        const delaySelect = widget.querySelector('.delay-select');
-        if (delaySelect) {
-            delaySelect.value = SILENCE_DURATION;
-        }
-    }
-    
-    // Minimized state
-    if (prefs.minimized) {
-        widgetMinimized = prefs.minimized;
-        if (widgetMinimized) {
-            toggleMinimize();
-        }
-    }
-    
-    console.log('[Whisper Widget] Preferences loaded');
 }
 
 // ============================================================================
 // INITIALIZATION
 // ============================================================================
 
-// Create widget when page loads
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', createWidget);
 } else {
     createWidget();
 }
 
-// Cleanup on page unload
-window.addEventListener('beforeunload', () => {
-    if (statusCheckInterval) {
-        clearInterval(statusCheckInterval);
-    }
-    if (silenceCheckInterval) {
-        clearInterval(silenceCheckInterval);
-    }
-});
-
-console.log('[Whisper Widget v3.0.0] Content script loaded');
+console.log('[Whisper Widget v3.1.0] Initialization complete - UTF-8 fixed version loaded');

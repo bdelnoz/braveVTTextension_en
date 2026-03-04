@@ -1,8 +1,8 @@
-# 🚀 Migration Guide to v3.0.0
+# Migration Guide to v3.0.0
 
-## 📦 Files Created
+## Files Created
 
-### ✅ NEW FILES (v3.0.0)
+### NEW FILES (v3.0.0)
 1. **content-widget.js** - Floating widget (29 KB)
 2. **widget-style.css** - Widget styles (7.5 KB)
 3. **background.js** - Service worker (2.5 KB)
@@ -10,7 +10,7 @@
 5. **com.whisper.control.json** - Native Host manifest (287 B)
 6. **install-native-host.sh** - Native Host installer (11 KB)
 
-### 🔄 MODIFIED FILES (v3.0.0)
+### MODIFIED FILES (v3.0.0)
 7. **manifest.json** - Updated for Native Messaging (723 B)
 8. **install.sh** - Native Host support (11 KB)
 9. **start-whisper.sh** - Version bump (15 KB)
@@ -18,18 +18,18 @@
 11. **INSTALL.md** - Native Host guide (15 KB)
 12. **CHANGELOG.md** - v3.0.0 entry (13 KB)
 
-### ❌ REMOVE THESE FILES
+### REMOVE THESE FILES
 - **popup.html** - No longer needed
 - **popup.js** - No longer needed
 
-### ✅ KEEP THESE FILES
+### KEEP THESE FILES
 - **icon48.png** - Unchanged
 - **icon96.png** - Unchanged
 - **.gitignore** - Unchanged
 
 ---
 
-## 🌳 Git Workflow
+## Git Workflow
 
 ```bash
 # 1. Create branch
@@ -74,7 +74,7 @@ git push origin feature/v3.0.0-floating-widget
 
 ---
 
-## 🧪 Testing Checklist
+## Testing Checklist
 
 ### Installation
 - [ ] Extension loads without errors
@@ -96,9 +96,9 @@ git push origin feature/v3.0.0-floating-widget
 
 ### Model Switching
 - [ ] Select different model from dropdown
-- [ ] Status shows "🟡 Restarting..."
+- [ ] Status shows " Restarting..."
 - [ ] Server restarts with new model (5-15s)
-- [ ] Status shows "🟢 Connected (new-model)"
+- [ ] Status shows " Connected (new-model)"
 - [ ] Recording works with new model
 
 ### Widget Features
@@ -117,7 +117,7 @@ git push origin feature/v3.0.0-floating-widget
 
 ---
 
-## 📋 Installation Instructions for Users
+## Installation Instructions for Users
 
 ### 1. Update Extension
 
@@ -131,7 +131,7 @@ git checkout feature/v3.0.0-floating-widget
 
 1. Go to `brave://extensions/`
 2. Find "Whisper Local STT"
-3. Click 🔄 **Reload**
+3. Click **Reload**
 
 ### 3. Install Native Host
 
@@ -156,12 +156,12 @@ git checkout feature/v3.0.0-floating-widget
 
 1. Open any webpage
 2. Widget should appear in bottom-right
-3. Status should show: 🟢 Connected (medium)
+3. Status should show: Connected (medium)
 4. Try recording!
 
 ---
 
-## 🐛 Troubleshooting v3.0.0
+## Troubleshooting v3.0.0
 
 ### Widget not appearing
 
@@ -170,7 +170,7 @@ git checkout feature/v3.0.0-floating-widget
 # Look for "[Whisper Widget]" messages
 
 # Reload extension
-brave://extensions/ → Reload
+brave://extensions/ Reload
 
 # Reload page
 F5
@@ -201,55 +201,55 @@ curl http://localhost:8080/health
 
 ---
 
-## 📊 Architecture Comparison
+## Architecture Comparison
 
 ### v2.x (Old)
 ```
 User clicks extension icon
-       ↓
+ 
 Popup opens
-       ↓
+ 
 User clicks START
-       ↓
+ 
 Recording...
-       ↓
+ 
 User clicks elsewhere
-       ↓
-❌ Popup closes, recording stops!
+ 
+ Popup closes, recording stops!
 ```
 
 ### v3.0.0 (New)
 ```
 Widget always visible
-       ↓
+ 
 User clicks START
-       ↓
+ 
 Recording...
-       ↓
+ 
 User clicks elsewhere
-       ↓
-✅ Widget stays, recording continues!
-       ↓
+ 
+ Widget stays, recording continues!
+ 
 Auto-stop after silence
-       ↓
+ 
 Transcription + ENTER
-       ↓
+ 
 Done!
 ```
 
 ---
 
-## 🎯 Key Benefits v3.0.0
+## Key Benefits v3.0.0
 
-1. **Widget never closes** ✨
-2. **Model selection from UI** 🤖
-3. **Real-time server status** 🟢
-4. **Draggable & minimizable** 📍
-5. **Better UX** - no more frustration! 🎉
+1. **Widget never closes** 
+2. **Model selection from UI** 
+3. **Real-time server status** 
+4. **Draggable & minimizable** 
+5. **Better UX** - no more frustration! 
 
 ---
 
-## 📞 Support
+## Support
 
 Issues? Check:
 - `/tmp/whisper-control.log`
@@ -258,7 +258,7 @@ Issues? Check:
 
 ---
 
-**Good luck with v3.0.0!** 🚀🎤
+**Good luck with v3.0.0!** 
 
 Author: Bruno DELNOZ - bruno.delnoz@protonmail.com
 Date: 2025-11-01

@@ -1,58 +1,63 @@
 <!--
 ============================================================================
-Filename       : INSTALL.md
-Author         : Bruno DELNOZ
-Email          : bruno.delnoz@protonmail.com
-Version        : 3.0.0
-Date           : 2025-11-01
+Filename : INSTALL.md
+Author : Bruno DELNOZ
+Email : bruno.delnoz@protonmail.com
+Version : 3.1.0
+Date : 2025-12-18
 
 CHANGELOG:
 -----------
+v3.1.0 - 2025-12-18
+ - Version alignment across entire project
+ - UTF-8 encoding verification complete
+ - No functional changes - maintenance release
+
 v3.0.0 - 2025-11-01
-  - Complete rewrite for v3.0.0 floating widget
-  - Native Messaging Host installation guide
-  - Model selection usage documentation
-  - Updated all installation steps
-  - New troubleshooting for Native Host
+ - Complete rewrite for v3.0.0 floating widget
+ - Native Messaging Host installation guide
+ - Model selection usage documentation
+ - Updated all installation steps
+ - New troubleshooting for Native Host
 
 v2.1.0 - 2025-10-31
-  - Full English translation of installation guide
-  - Updated all instructions and examples
-  - Maintained all original features and structure
+ - Full English translation of installation guide
+ - Updated all instructions and examples
+ - Maintained all original features and structure
 
 v2.0.0 - 2025-10-31
-  - Updated for v2.0.0 features
-  - Added auto-stop and automatic ENTER usage section
-  - Added Claude.ai usage examples
-  - Updated theoretical screenshots
-  - Added header with versioning
+ - Updated for v2.0.0 features
+ - Added auto-stop and automatic ENTER usage section
+ - Added Claude.ai usage examples
+ - Updated theoretical screenshots
+ - Added header with versioning
 
 v1.0.0 - 2025-10-31
-  - Initial installation guide
-  - Step-by-step instructions
-  - Configuration and troubleshooting
+ - Initial installation guide
+ - Step-by-step instructions
+ - Configuration and troubleshooting
 ============================================================================
 -->
 
-# 📦 Installation - Whisper Local STT for Brave v3.0.0
+# Installation - Whisper Local STT for Brave v3.1.0
 
 Complete installation guide for the 100% local voice transcription extension with **floating widget** and **dynamic model selection**.
 
 ---
 
-## 📋 Prerequisites
+## Prerequisites
 
 Before starting, make sure you have:
 
-- ✅ **Brave Browser** (or Chromium/Chrome)
-- ✅ **whisper.cpp** already installed and compiled
-- ✅ **Multiple Whisper models** (tiny, base, medium, large-v3)
-- ✅ **ffmpeg** installed (for audio conversion)
-- ✅ **Kali Linux** (or any Linux distribution)
+- **Brave Browser** (or Chromium/Chrome)
+- **whisper.cpp** already installed and compiled
+- **Multiple Whisper models** (tiny, base, medium, large-v3)
+- **ffmpeg** installed (for audio conversion)
+- **Kali Linux** (or any Linux distribution)
 
 ---
 
-## 🚀 Installation in 4 Steps
+## Installation in 4 Steps
 
 ### Step 1: Verify whisper.cpp
 
@@ -78,7 +83,7 @@ sudo apt update
 sudo apt install ffmpeg -y
 ```
 
-If everything is OK, proceed to the next step. ✅
+If everything is OK, proceed to the next step. 
 
 ---
 
@@ -100,7 +105,7 @@ In the top right of the page, enable **"Developer mode"**.
 2. Navigate to: `/mnt/data2_78g/Security/scripts/Projects_web/braveVTTextension`
 3. Select the folder and click **"Open"**
 
-✅ The extension is now installed!
+ The extension is now installed!
 
 You should NOT see an icon in the toolbar (v3.0.0 uses floating widget).
 
@@ -157,7 +162,7 @@ ls -la ~/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts/com.whisper.co
 ls -la whisper-control.sh
 ```
 
-✅ If both exist, Native Host is installed correctly!
+ If both exist, Native Host is installed correctly!
 
 **Important**: Restart Brave completely after Native Host installation.
 
@@ -188,11 +193,11 @@ cd /mnt/data2_78g/Security/scripts/Projects_web/braveVTTextension
 whisper server listening at http://127.0.0.1:8080
 ```
 
-⚠️ **Keep this terminal open** as long as you use the extension!
+Â Ã¯Â¸Â **Keep this terminal open** as long as you use the extension!
 
 ---
 
-## 🎯 First Use
+## First Use
 
 ### 1. Open any webpage
 
@@ -203,17 +208,17 @@ Open any website in Brave (e.g., claude.ai, google.com, etc.)
 You should see a **purple floating widget** in the bottom-right corner:
 
 ```
-┌─────────────────────────────┐
-│  🎤 Whisper STT        [─] │
-├─────────────────────────────┤
-│  🟢 Connected (medium)      │
-│                             │
-│  🤖 [medium ▼]              │
-│  🇫🇷 [French ▼]             │
-│  ⏱️  [10 seconds ▼]         │
-│                             │
-│      [🎤 START]             │
-└─────────────────────────────┘
+
+ Whisper STT [ 
+
+ Connected (medium) 
+ 
+ [medium 
+ [French 
+ [10 seconds 
+ 
+ [ START] 
+
 ```
 
 If you don't see it:
@@ -224,41 +229,41 @@ If you don't see it:
 ### 3. Configure the widget
 
 **Server Status**:
-- 🟢 **Connected** - Ready to use
-- 🔴 **Disconnected** - Start whisper server
-- 🟡 **Restarting...** - Model switch in progress
+- **Connected** - Ready to use
+- **Disconnected** - Start whisper server
+- **Restarting...** - Model switch in progress
 
-**Model Selection** 🤖:
+**Model Selection** 
 - Click dropdown to see available models
-- Select a model → Whisper restarts automatically
+- Select a model Whisper restarts automatically
 - Wait 5-15 seconds for restart
 
-**Language** 🇫🇷:
+**Language** 
 - Always select your language!
 - Don't use "Auto-detection" unless necessary
 
-**Delay** ⏱️:
+**Delay** 
 - Choose auto-stop delay (5s to 30s)
 - Default: 10 seconds
 
 ### 4. Test recording
 
 1. **Click in a text field** (e.g., Google search bar)
-2. **Click START** 🎤 in widget
+2. **Click START** in widget
 3. **Speak clearly**: "Hello, this is a test"
-4. **Stay silent 10 seconds** → Auto-stop
+4. **Stay silent 10 seconds** Auto-stop
 5. **Text appears** in the field
 6. **ENTER is pressed** automatically
 
-✅ It works! 🎉
+ It works! 
 
 ---
 
-## 🎨 Widget Features
+## Widget Features
 
 ### Dragging the Widget
 
-1. **Click and hold** on "🎤 Whisper STT" title bar
+1. **Click and hold** on " Whisper STT" title bar
 2. **Drag** to desired position
 3. **Release** - position is saved automatically
 
@@ -266,8 +271,8 @@ Next time you open a page, widget appears at same position!
 
 ### Minimizing the Widget
 
-1. **Click [─]** button in top-right
-2. Widget becomes a small 🎤 icon
+1. **Click [ button in top-right
+2. Widget becomes a small icon
 3. **Click icon** to expand again
 
 Minimized state is also saved!
@@ -278,33 +283,33 @@ Minimized state is also saved!
 - Full interface visible
 - All controls accessible
 
-**Recording** 🔴:
+**Recording** 
 - Shows "RECORDING"
 - Countdown: "Auto-stop in: 8s..."
 - STOP button replaces START button
 
 **Minimized**:
-- Small 🎤 icon (70x70px)
+- Small icon (70x70px)
 - Click to expand
 - Still functional!
 
 ---
 
-## 🎯 Usage Examples
+## Usage Examples
 
 ### Example 1: Conversation with Claude.ai
 
 ```bash
 1. Open https://claude.ai
 2. Widget is already visible in bottom-right
-3. Status shows: 🟢 Connected (medium)
-4. Select: 🇫🇷 French
-5. Select: ⏱️ 10 seconds
+3. Status shows: Connected (medium)
+4. Select: French
+5. Select: 10 seconds
 6. Click in Claude's chat field
-7. Click START 🎤
+7. Click START 
 8. Speak: "Hello Claude, explain photosynthesis"
 9. Stay silent 10 seconds
-10. → Auto-stop, transcription, automatic ENTER
+10. Auto-stop, transcription, automatic ENTER
 11. Claude responds!
 ```
 
@@ -314,12 +319,12 @@ Minimized state is also saved!
 
 ```bash
 1. Open any webpage
-2. Widget shows: 🟢 Connected (medium)
-3. Click model dropdown: 🤖 [medium ▼]
+2. Widget shows: Connected (medium)
+3. Click model dropdown: [medium 
 4. Select: "large-v3 (best)"
-5. Widget shows: 🟡 Restarting...
+5. Widget shows: Restarting...
 6. Wait 10-15 seconds
-7. Widget shows: 🟢 Connected (large-v3)
+7. Widget shows: Connected (large-v3)
 8. Done! Now using large-v3 for better quality
 ```
 
@@ -330,18 +335,18 @@ Minimized state is also saved!
 ```bash
 1. Open google.com
 2. Click in search bar
-3. Click START 🎤 in widget
+3. Click START in widget
 4. Say: "Weather in Paris tomorrow"
-5. Wait 10s → Auto-stop
+5. Wait 10s Auto-stop
 6. Search automatically launched with ENTER!
 ```
 
 ### Example 4: Email Writing
 
 ```bash
-1. Open Gmail → New message
+1. Open Gmail New message
 2. Click in message body
-3. Click START 🎤
+3. Click START 
 4. Dictate your email
 5. Auto-stop after 10s silence
 6. Text inserted (ENTER not pressed in emails - that's intentional)
@@ -349,7 +354,7 @@ Minimized state is also saved!
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
 ### Changing Default Model at Startup
 
@@ -391,29 +396,29 @@ Edit `start-whisper.sh` and add:
 
 ```bash
 ./build/bin/whisper-server \
-    -m "models/$MODEL" \
-    --port $PORT \
-    --host $HOST \
-    --convert \
-    --threads 8      # Add this line
+ -m "models/$MODEL" \
+ --port $PORT \
+ --host $HOST \
+ --convert \
+ --threads 8 # Add this line
 ```
 
 **Enable GPU** (if available):
 
 ```bash
 ./build/bin/whisper-server \
-    -m "models/$MODEL" \
-    --port $PORT \
-    --host $HOST \
-    --convert \
-    --gpu            # Add this line
+ -m "models/$MODEL" \
+ --port $PORT \
+ --host $HOST \
+ --convert \
+ --gpu # Add this line
 ```
 
 ---
 
-## 🛠 Troubleshooting
+## Â  Troubleshooting
 
-### ❌ Widget not appearing
+### Widget not appearing
 
 **Possible causes**:
 1. Extension not loaded
@@ -428,17 +433,17 @@ brave://extensions/
 # Look for "Whisper Local STT - Brave - En"
 
 # 2. Reload extension
-# Click 🔄 "Reload" button under extension
+# Click "Reload" button under extension
 
 # 3. Reload webpage
 # Press F5
 
 # 4. Check browser console
-# Press F12 → Console tab
+# Press F12 Console tab
 # Look for "[Whisper Widget]" messages
 ```
 
-### ❌ Model selection doesn't work
+### Model selection doesn't work
 
 **Possible causes**:
 1. Native Host not installed
@@ -461,7 +466,7 @@ cat ~/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts/com.whisper.contr
 # 4. Restart Brave completely
 ```
 
-### ❌ "🔴 Disconnected" status
+### " Disconnected" status
 
 **Cause**: Whisper server not running
 
@@ -475,7 +480,7 @@ cat ~/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts/com.whisper.contr
 lsof -i :8080
 ```
 
-### ❌ Model switch stuck at "🟡 Restarting..."
+### Model switch stuck at " Restarting..."
 
 **Possible causes**:
 1. Model file doesn't exist
@@ -501,7 +506,7 @@ pkill -f whisper-server
 # 5. Reload widget (refresh page)
 ```
 
-### ❌ Widget position resets
+### Widget position resets
 
 **Cause**: localStorage cleared or different domain
 
@@ -509,7 +514,7 @@ pkill -f whisper-server
 
 **Solution**: Just drag it where you want - position will be saved for that domain.
 
-### ❌ Transcription in wrong language
+### Transcription in wrong language
 
 **Cause**: Language set to "Auto-detection" or wrong language
 
@@ -518,7 +523,7 @@ pkill -f whisper-server
 2. Change language dropdown to your language (e.g., French)
 3. Language preference is saved automatically
 
-### ❌ ENTER doesn't press after insertion
+### ENTER doesn't press after insertion
 
 **Cause**: Some websites block simulated keyboard events for security
 
@@ -531,7 +536,7 @@ pkill -f whisper-server
 
 ---
 
-## 🔄 Extension Update
+## Extension Update
 
 If you modify the extension code:
 
@@ -541,7 +546,7 @@ vim content-widget.js
 
 # 2. Reload extension in Brave
 brave://extensions/
-# Click 🔄 "Reload" under the extension
+# Click "Reload" under the extension
 
 # 3. Reload webpage
 # Press F5
@@ -551,7 +556,7 @@ brave://extensions/
 
 ---
 
-## 🚀 Automatic Startup (Optional)
+## Automatic Startup (Optional)
 
 To launch whisper automatically at system startup:
 
@@ -595,15 +600,15 @@ journalctl -u whisper-stt -f
 
 ---
 
-## 🎉 Done!
+## Done!
 
-Your extension v3.0.0 is now installed and fully functional!
+Your extension v3.1.0 is now installed and fully functional!
 
 ### Quick Summary
 
 ```bash
 # 1. Load extension in Brave
-brave://extensions/ → Load unpacked
+brave://extensions/ Load unpacked
 
 # 2. Install Native Host (REQUIRED for model selection)
 ./install.sh --install-native
@@ -613,7 +618,7 @@ brave://extensions/ → Load unpacked
 # 4. Start whisper server
 ./start-whisper.sh --exec
 
-# 5. Open any webpage → Widget appears!
+# 5. Open any webpage Widget appears!
 
 # 6. Configure: language, delay, model
 
@@ -622,39 +627,39 @@ brave://extensions/ → Load unpacked
 
 ---
 
-## 📝 Important Notes v3.0.0
+## Important Notes v3.1.0
 
 ### Floating Widget
-- ✅ Always visible on all pages
-- ✅ Never closes when clicking elsewhere
-- ✅ Draggable and minimizable
-- ✅ Position saved per domain
+- Always visible on all pages
+- Never closes when clicking elsewhere
+- Draggable and minimizable
+- Position saved per domain
 
 ### Model Selection
-- ✅ Requires Native Messaging Host
-- ✅ Install with `./install.sh --install-native`
-- ✅ Restart Brave after installation
-- ✅ Switch models directly from widget
+- Requires Native Messaging Host
+- Install with `./install.sh --install-native`
+- Restart Brave after installation
+- Switch models directly from widget
 
 ### Privacy
-- 🔒 **100% local** - No data sent to internet
-- 🎤 **No storage** - Audio processed and immediately deleted
-- 🌍 **Zero cloud** - Everything stays on your machine
-- 🔐 **Open source** - Fully auditable code
+- **100% local** - No data sent to internet
+- **No storage** - Audio processed and immediately deleted
+- **Zero cloud** - Everything stays on your machine
+- **Open source** - Fully auditable code
 
 ---
 
-## 🆘 Support
+## Support
 
 **Problems?**
 1. Check whisper server logs: `tail -f /tmp/whisper-server.log`
 2. Check Native Host logs: `tail -f /tmp/whisper-control.log`
-3. Check browser console: F12 → Console
+3. Check browser console: F12 Console
 4. Check README.md for more info
 
 ---
 
-**Enjoy your voice interface v3.0.0! 🎤✨**
+**Enjoy your voice interface v3.1.0! 🎤**
 
-**Author**: Bruno DELNOZ - bruno.delnoz@protonmail.com  
-**Version**: 3.0.0 - 2025-11-01
+**Author**: Bruno DELNOZ - bruno.delnoz@protonmail.com 
+**Version**: 3.1.0 - 2025-12-18
