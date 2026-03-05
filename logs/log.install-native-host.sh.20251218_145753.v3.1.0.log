@@ -1,0 +1,10 @@
+[2025-12-18 14:57:53] [START] === Script execution started ===
+[2025-12-18 14:57:53] [INFO] Script: install-native-host.sh v3.1.0
+[2025-12-18 14:57:53] [INFO] Arguments: 
+[2025-12-18 14:57:53] [INFO] Added '/logs' to .gitignore
+[2025-12-18 14:57:53] [INFO] Added '/outputs' to .gitignore
+[2025-12-18 14:57:53] [INFO] Added '/results' to .gitignore
+[2025-12-18 14:57:53] [END] === Script execution completed ===
+[2025-12-18 14:57:53] [INFO] === EXECUTION SUMMARY ===
+[2025-12-18 14:57:53] [INFO] No actions performed
+[2025-12-18 14:57:53] [INFO] Log file: /mnt/data2_78g/Security/scripts/Projects_web/braveVTTextension_en/logs/log.install-native-host.sh.20251218_145753.v3.1.0.log

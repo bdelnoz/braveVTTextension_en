@@ -1,0 +1,43 @@
+[2025-12-18 14:58:14] [START] === Script execution started ===
+[2025-12-18 14:58:14] [INFO] Script: install-native-host.sh v3.1.0
+[2025-12-18 14:58:14] [INFO] Arguments: --exec
+[2025-12-18 14:58:14] [INFO] No modification needed in .gitignore
+[2025-12-18 14:58:14] [STEP] (1/3) Checking prerequisites
+[2025-12-18 14:58:14] [STEP] (2/3) Checking whisper-control.sh
+[2025-12-18 14:58:14] [SUCCESS] whisper-control.sh found
+[2025-12-18 14:58:14] [ACTION] Verified whisper-control.sh
+[2025-12-18 14:58:14] [STEP] (3/3) Detecting browsers
+[2025-12-18 14:58:14] [SUCCESS] Found: Brave
+[2025-12-18 14:58:14] [SUCCESS] Found 1 compatible browser(s)
+[2025-12-18 14:58:14] [ACTION] Detected browsers: Brave
+[2025-12-18 14:58:14] [SUCCESS] All prerequisites satisfied
+[2025-12-18 14:58:14] [STEP] (1/3) Detecting browsers
+[2025-12-18 14:58:14] [SUCCESS] Found browsers: Brave
+[2025-12-18 14:58:14] [STEP] (2/3) Selecting browser
+[2025-12-18 14:58:14] [INFO] Using Brave
+[2025-12-18 14:58:14] [STEP] (3/3) Setting target directory
+[2025-12-18 14:58:14] [SUCCESS] Target directory: /home/nox/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts
+[2025-12-18 14:58:14] [ACTION] Selected browser: Brave
+[2025-12-18 14:58:14] [INFO] Extension ID required
+[2025-12-18 14:59:00] [SUCCESS] Extension ID: nffccfmeeponaebdaemfkmfekedbfdfo
+[2025-12-18 14:59:00] [ACTION] Extension ID configured
+[2025-12-18 14:59:00] [STEP] (1/5) Installing Native Messaging Host
+[2025-12-18 14:59:00] [STEP] (2/5) Creating target directory
+[2025-12-18 14:59:00] [INFO] Directory already exists
+[2025-12-18 14:59:00] [STEP] (3/5) Making whisper-control.sh executable
+[2025-12-18 14:59:00] [SUCCESS] Made executable
+[2025-12-18 14:59:00] [ACTION] Made whisper-control.sh executable
+[2025-12-18 14:59:00] [STEP] (4/5) Creating manifest file
+[2025-12-18 14:59:00] [SUCCESS] Manifest created
+[2025-12-18 14:59:00] [ACTION] Created manifest: com.whisper.control.json
+[2025-12-18 14:59:00] [STEP] (5/5) Verifying installation
+[2025-12-18 14:59:00] [SUCCESS] Manifest exists
+[2025-12-18 14:59:00] [SUCCESS] Control script executable
+[2025-12-18 14:59:00] [SUCCESS] Manifest path correct
+[2025-12-18 14:59:00] [SUCCESS] Extension ID correct
+[2025-12-18 14:59:00] [SUCCESS] Installation verified
+[2025-12-18 14:59:00] [ACTION] Verification: PASSED
+[2025-12-18 14:59:00] [END] === Script execution completed ===
+[2025-12-18 14:59:00] [INFO] === EXECUTION SUMMARY ===
+[2025-12-18 14:59:00] [SUCCESS] Actions performed:
+[2025-12-18 14:59:00] [INFO] Log file: /mnt/data2_78g/Security/scripts/Projects_web/braveVTTextension_en/logs/log.install-native-host.sh.20251218_145814.v3.1.0.log

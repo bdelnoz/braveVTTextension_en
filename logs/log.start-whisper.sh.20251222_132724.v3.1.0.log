@@ -1,0 +1,26 @@
+[2025-12-22 13:27:24] [START] === Script execution started ===
+[2025-12-22 13:27:24] [INFO] Script: start-whisper.sh v3.1.0
+[2025-12-22 13:27:24] [INFO] Arguments: --exec
+[2025-12-22 13:27:24] [STEP] (1/5) Starting Whisper Server
+[2025-12-22 13:27:24] [STEP] (2/5) Running prerequisite checks
+[2025-12-22 13:27:24] [STEP] (1/4) Checking prerequisites
+[2025-12-22 13:27:24] [STEP] (2/4) Checking whisper directory
+[2025-12-22 13:27:24] [SUCCESS] Whisper directory found
+[2025-12-22 13:27:24] [ACTION] Verified whisper directory
+[2025-12-22 13:27:24] [STEP] (3/4) Checking server binary
+[2025-12-22 13:27:24] [SUCCESS] Server binary found
+[2025-12-22 13:27:24] [ACTION] Verified server binary
+[2025-12-22 13:27:24] [STEP] (4/4) Checking model
+[2025-12-22 13:27:24] [SUCCESS] Model found: ggml-medium.bin
+[2025-12-22 13:27:24] [ACTION] Verified model: ggml-medium.bin
+[2025-12-22 13:27:24] [SUCCESS] All prerequisites satisfied
+[2025-12-22 13:27:24] [STEP] (3/5) Checking port availability
+[2025-12-22 13:27:25] [STEP] (4/5) Configuration
+[2025-12-22 13:27:25] [SUCCESS] Configuration:
+[2025-12-22 13:27:25] [WARNING] Press Ctrl+C to stop
+[2025-12-22 13:27:25] [ACTION] Starting server with model: ggml-medium.bin
+[2025-12-22 13:27:25] [STEP] (5/5) Launching whisper-server
+[2025-12-24 10:51:01] [END] === Script execution completed ===
+[2025-12-24 10:51:01] [INFO] === EXECUTION SUMMARY ===
+[2025-12-24 10:51:01] [SUCCESS] Actions performed:
+[2025-12-24 10:51:01] [INFO] Log file: /mnt/data2_78g/Security/scripts/Projects_web/braveVTTextension_en/logs/log.start-whisper.sh.20251222_132724.v3.1.0.log
