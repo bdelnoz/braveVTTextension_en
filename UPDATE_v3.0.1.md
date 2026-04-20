@@ -1,4 +1,14 @@
+<!--
+Document : UPDATE_v3.0.1.md
+Auteur : Bruno DELNOZ
+Email : bruno.delnoz@protonmail.com
+Version : v3.0.2
+Date : 2026-04-20 10:00
+-->
 # 🔧 Update to v3.0.1 - Bug Fixes
+
+> **Status refresh (2026-04-20):** this document remains valid as historical context for v3.0.1, but the current repository also includes later widget/native-host evolutions (`content-widget.js`/`widget-style.css` v3.0.3, `whisper-control.sh` v3.0.2).
+
 
 **Date:** 2025-11-02  
 **Time to apply:** 2 minutes

@@ -1,32 +1,41 @@
 <!--
-============================================================================
-Filename       : README.md
-Author         : Bruno DELNOZ
-Email          : bruno.delnoz@protonmail.com
-Version        : 3.0.1
-Date           : 2025-11-02
-
-CHANGELOG:
------------
-v3.0.1 - 2025-11-02
-  - Updated for bug fixes (insertion + size)
-  - Added known issues section
-  - Minor corrections
-
-v3.0.0 - 2025-11-01
-  - Complete rewrite for floating widget architecture
-  - Native Messaging Host documentation
-  - Model selection feature documentation
-  - Updated installation instructions
-  - New UI/UX documentation
-============================================================================
+Document : README.md
+Auteur : Bruno DELNOZ
+Email : bruno.delnoz@protonmail.com
+Version : v3.0.4-docs
+Date : 2026-04-20 10:35
 -->
 
 # 🎤 Whisper Local STT - Brave Extension v3.0.1
 
+> **Documentation refresh (2026-04-20):** this repository currently mixes component versions (`manifest.json` 3.0.0, `content-widget.js`/`widget-style.css` 3.0.3, `whisper-control.sh` v3.0.2). This README prioritizes the real behavior implemented in scripts and extension files.
+
+## ✅ Current Feature Status (verified from repository files)
+
+- **Floating widget injected on all pages** via `content_scripts` in `manifest.json`.
+- **Widget drag is working** (normal + minimized mode) in `content-widget.js` v3.0.3.
+- **Text insertion uses focus tracking** (`focusin` + `click`) with fallback logic.
+- **Native Messaging is supported** via `background.js` and `com.whisper.control` host.
+- **Model selection is available in the widget** (list/switch via native host).
+- **Server launcher supports** `--exec`, `--model`, `--whisper-path`, `--listmodel`, `--test`.
+
+## 🔢 Component Version Matrix
+
+| Component | Current version in repository | Source file |
+|---|---:|---|
+| Extension manifest | 3.0.0 | `manifest.json` |
+| Widget logic | 3.0.3 | `content-widget.js` |
+| Widget style | 3.0.3 | `widget-style.css` |
+| Background worker | 3.0.0 | `background.js` |
+| Native host controller | v3.0.2 | `whisper-control.sh` |
+| Installer wrapper | 3.0.0 | `install.sh` |
+| Native host installer | 3.0.0 | `install-native-host.sh` |
+| Whisper launcher | 3.0.0 | `start-whisper.sh` |
+
+
 Brave extension for 100% local voice transcription using whisper.cpp. No data is sent to the internet, everything stays on your machine.
 
-**Version 3.0.1** - Bug fixes for text insertion and widget size!
+**Documentation synced on 2026-04-20** - reflects the current repository component versions and behavior.
 
 ---
 
@@ -52,10 +61,10 @@ Brave extension for 100% local voice transcription using whisper.cpp. No data is
 - ✅ **Widget size reduced** - 350px → 280px (-20%)
 - ✅ **Minimized size reduced** - 70x70px → 50x50px (-28%)
 
-### ⚠️ Known Issues v3.0.1
+### ⚠️ Known Notes (current repository state)
 
-- ❌ **Widget drag not working** - Will be fixed in v3.0.2
-- ⚠️ **Model switching** - May fail if Native Host not configured
+- ✅ **Widget drag is fixed** in `content-widget.js` v3.0.3 (normal + minimized mode).
+- ⚠️ **Model switching** may fail if Native Host is not installed/configured.
 
 ---
 
@@ -207,11 +216,9 @@ Should see:
 Ctrl+Shift+R (multiple times)
 ```
 
-### ❌ Cannot drag widget
+### ✅ Widget drag status
 
-**Known issue in v3.0.1** - Will be fixed in v3.0.2.
-
-Workaround: Widget position is saved automatically.
+Drag support is implemented in the current repository (`content-widget.js` v3.0.3), including minimized mode drag and click-to-expand behavior.
 
 ### ❌ Model switching doesn't work
 
@@ -231,14 +238,14 @@ Workaround: Widget position is saved automatically.
 
 ```
 Extension (Manifest V3)
-├── content-widget.js (v3.0.1)
+├── content-widget.js (v3.0.3)
 │   ├── Floating widget UI
 │   ├── Focus tracking (NEW!)
 │   ├── Audio recording
 │   ├── Silence detection
 │   └── Text insertion (FIXED!)
 │
-├── widget-style.css (v3.0.1)
+├── widget-style.css (v3.0.3)
 │   └── Reduced sizes (NEW!)
 │
 ├── background.js (v3.0.0)
