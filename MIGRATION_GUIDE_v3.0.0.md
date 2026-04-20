@@ -1,4 +1,14 @@
+<!--
+Document : MIGRATION_GUIDE_v3.0.0.md
+Auteur : Bruno DELNOZ
+Email : bruno.delnoz@protonmail.com
+Version : v3.0.1
+Date : 2026-04-20 10:00
+-->
 # 🚀 Migration Guide to v3.0.0
+
+> **Status refresh (2026-04-20):** this is a historical migration document for the v3.0.0 rollout. Current repository behavior now includes post-v3.0.0 fixes (notably drag support in widget v3.0.3 and native host updates in `whisper-control.sh` v3.0.2).
+
 
 ## 📦 Files Created
 

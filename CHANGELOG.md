@@ -1,11 +1,9 @@
 <!--
-============================================================================
-Filename       : CHANGELOG.md
-Author         : Bruno DELNOZ
-Email          : bruno.delnoz@protonmail.com
-Version        : 3.0.1
-Date           : 2025-11-02
-============================================================================
+Document : CHANGELOG.md
+Auteur : Bruno DELNOZ
+Email : bruno.delnoz@protonmail.com
+Version : v3.0.4-docs
+Date : 2026-04-20 10:35
 -->
 
 # 📋 Changelog - Whisper Local STT for Brave
@@ -13,6 +11,18 @@ Date           : 2025-11-02
 Complete history of all extension versions.
 
 ---
+
+
+## Version 3.0.4-docs - 2026-04-20
+
+### 📚 Documentation synchronization (no script or feature change)
+- Updated repository Markdown documentation to reflect **actual versions and capabilities** of existing scripts/components.
+- Clarified that drag support is present in widget v3.0.3.
+- Added documentation status notes and command references aligned with:
+  - `manifest.json` (3.0.0)
+  - `content-widget.js` / `widget-style.css` (3.0.3)
+  - `whisper-control.sh` (v3.0.2)
+- Added/updated metadata blocks for standalone Markdown files.
 
 ## Version 3.0.1 - 2025-11-02
 

@@ -1,29 +1,32 @@
 <!--
-============================================================================
-Filename       : INSTALL.md
-Author         : Bruno DELNOZ
-Email          : bruno.delnoz@protonmail.com
-Version        : 3.0.1
-Date           : 2025-11-02
-
-CHANGELOG:
------------
-v3.0.1 - 2025-11-02
-  - Added v3.0.1 bug fixes section
-  - Updated troubleshooting for insertion
-  - Added "click in field first" instructions
-  - Known issues documented
-
-v3.0.0 - 2025-11-01
-  - Complete rewrite for v3.0.0 floating widget
-  - Native Messaging Host installation guide
-  - Model selection usage documentation
-  - Updated all installation steps
-  - New troubleshooting for Native Host
-============================================================================
+Document : INSTALL.md
+Auteur : Bruno DELNOZ
+Email : bruno.delnoz@protonmail.com
+Version : v3.0.4-docs
+Date : 2026-04-20 10:35
 -->
 
 # 📦 Installation - Whisper Local STT for Brave v3.0.1
+
+> **Documentation refresh (2026-04-20):** installation and usage notes below were aligned with the scripts currently present in this repository.
+
+## ✅ Current Install/Run Commands (repository truth)
+
+```bash
+# From repo root
+./install.sh --prerequis
+./install.sh --install-native
+./start-whisper.sh --listmodel
+./start-whisper.sh --exec --model ggml-medium.bin
+./start-whisper.sh --test
+```
+
+## ⚠️ Important behavioral notes
+
+- The widget is loaded on all URLs by manifest content scripts.
+- `whisper-control.sh` expects `jq`, `curl`, `pgrep`, `pkill`, and access to Whisper server path configured inside the script.
+- Native host installation is browser-profile specific and requires extension ID during setup.
+
 
 Complete installation guide for the 100% local voice transcription extension with **floating widget** and **fixed text insertion**.
 
@@ -207,7 +210,7 @@ Widget width: **280px** (compact!)
 
 ### Position
 
-⚠️ Drag not working in v3.0.1 (known issue)
+✅ Drag is available in current widget code (v3.0.3), including minimized mode.
 
 Position auto-saved for each domain.
 
@@ -337,9 +340,9 @@ Or:
 brave://extensions/ → Remove → Load unpacked
 ```
 
-### ❌ Cannot drag widget
+### ✅ Widget drag
 
-**Known issue in v3.0.1** - Will be fixed in v3.0.2.
+Drag is supported in the current widget implementation (`content-widget.js` v3.0.3), including minimized mode.
 
 Widget position is saved automatically per domain.
 
